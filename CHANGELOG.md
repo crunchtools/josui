@@ -7,6 +7,7 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Fixed
+- `pyproject.toml` states the released version, so the Ashigaru App can tag the next release.
 - `tools/seat-ssh/seat` reads the host from bash's `$HOSTNAME` instead of `hostname -s`, so it runs where no `hostname` binary is installed (the sdlc 0.18 image), and its tests pin `SEAT_HOST=dolza` so they pass on any host (a1881).
 
 ### Added
