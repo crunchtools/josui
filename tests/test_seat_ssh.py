@@ -1,7 +1,9 @@
 """tools/seat-ssh/seat-ssh: one tagged, restricted line per seat on every host.
 
-Every seat key is root on gloval and exedore; a Vertex-billing seat is also
-smccarty and root on dolza and breetai (a1769). This tool writes only the files
+Every seat key is root on gloval and exedore. A seat that runs on a CSB desktop
+(Dolza or breetai) is also smccarty on dolza and breetai, whatever it bills to;
+an Exedore seat never is (Scott, 2026-11-30). Root on the desktops stays
+Vertex-only (a1769). This tool writes only the files
 it reaches unprivileged -- root on gloval and exedore, smccarty on the two
 desktops -- so these tests cover those. The Vertex root lines on dolza and
 breetai go in through the seat-fence sudo paste (seat-fence README S7), not from
@@ -98,16 +100,19 @@ class SeatSshTest(unittest.TestCase):
                 self.assertEqual(self.files[host].stat().st_mode & 0o777, 0o600)
         self.assertIn("SCOTT scott@breetai", self.files["exedore"].read_text())
 
-    def test_only_vertex_billing_seats_and_prime_reach_dolza_and_breetai(self) -> None:
-        # The desktop files this tool writes are smccarty's: the Vertex seats
-        # (and Prime on dolza). The Vertex seats are also root on dolza and
-        # breetai (a1769), but that /root file is installed by the seat-fence
-        # sudo paste, not here, so it is not asserted.
+    def test_only_desktop_seats_and_prime_reach_dolza_and_breetai(self) -> None:
+        # The desktop files this tool writes are smccarty's: every seat that
+        # runs on a desktop, whatever it bills to (and Prime on dolza). The
+        # boundary is the server, so Exedore's max1 is never there. The Vertex
+        # seats are also root on the desktops (a1769), but that /root file is
+        # installed by the seat-fence sudo paste, not here, so it is not asserted.
         self.run_tool("grant")
+        desktop = ("dmax1", "vertex1", "bmax1", "bvertex1")
         for host in ("dolza", "breetai"):
             with self.subTest(host=host):
                 got = [x for x in self.seat_lines(host) if "-josui" not in x]
-                self.assertEqual(got, sorted(self.line(seat, host) for seat in ("vertex1", "bvertex1")))
+                self.assertEqual(got, sorted(self.line(seat, host) for seat in desktop))
+                self.assertNotIn("exedore-max1", self.files[host].read_text())
         for host in ("gloval", "exedore", "dolza"):
             with self.subTest(host=host):
                 prime_line = (
@@ -124,12 +129,19 @@ class SeatSshTest(unittest.TestCase):
         self.assertNotIn("dolza-josui", text)
         self.assertIn("SCOTT", text)
 
-    def test_a_max_seat_grant_removes_the_line_dolza_should_not_have(self) -> None:
-        self.files["dolza"].write_text('from="10.44.0.20",restrict ssh-ed25519 OLD dolza-dmax1\n')
+    def test_an_exedore_seat_grant_removes_the_line_dolza_should_not_have(self) -> None:
+        self.files["dolza"].write_text('from="10.44.0.24",restrict ssh-ed25519 OLD exedore-max1\n')
+        result = self.run_tool("grant", "max1")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("exedore-max1", self.files["dolza"].read_text())
+        self.assertIn("exedore-max1", self.files["gloval"].read_text())
+
+    def test_a_dolza_max_seat_grant_reaches_both_desktops(self) -> None:
         result = self.run_tool("grant", "dmax1")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertNotIn("dolza-dmax1", self.files["dolza"].read_text())
-        self.assertIn("dolza-dmax1", self.files["gloval"].read_text())
+        for host in ("dolza", "breetai"):
+            with self.subTest(host=host):
+                self.assertIn(self.line("dmax1", host), self.seat_lines(host))
 
     def test_the_old_breetai_vertex_comment_is_cleared_by_a_grant(self) -> None:
         self.files["breetai"].write_text(
