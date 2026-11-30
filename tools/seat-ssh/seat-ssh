@@ -10,8 +10,11 @@
 # Seats: dmax1-4 and vertex1-4 (Dolza), max1-4 (Exedore), bmax1-2 and
 # bvertex1-2 (breetai), plus Prime (josui). A seat's line is tagged with its
 # key comment <host>-<seat> (dolza-dmax1, exedore-max3, breetai-bvertex2).
-# Every seat key is root on gloval and exedore; a Vertex-billing seat (vertex,
-# bvertex) is also smccarty and root on dolza and breetai (a1769). This tool
+# Every seat key is root on gloval and exedore. The boundary is the server a
+# seat runs on, not its billing: a seat on a CSB desktop (Dolza or breetai:
+# dmax, vertex, bmax, bvertex) is also smccarty on dolza and breetai; a seat on
+# Exedore never is (Scott, 2026-11-30, correcting a1769). Root on the desktops
+# stays Vertex-only (a1769). This tool
 # writes only the files it reaches unprivileged: root on gloval and exedore,
 # smccarty on dolza and breetai. The Vertex root lines on the two desktops go
 # in through the seat-fence sudo paste Scott runs (crunchtools/seat-fence
@@ -75,15 +78,16 @@ pin() {   # pin <seat-host> <target>
   esac
 }
 # Does <target>'s file this tool writes carry <seat>'s key? Everyone is on
-# gloval and exedore (root); dolza's smccarty file takes Prime and the
-# Vertex-billing seats, breetai's only the Vertex-billing seats (README S3:
-# Prime's key is off breetai). The desktops' /root files (Vertex only, a1769)
+# gloval and exedore (root); the desktops' smccarty files take every seat that
+# runs on a desktop, and dolza's takes Prime too (README S3: Prime's key is off
+# breetai). The desktops' /root files (Vertex only, a1769)
 # are not this tool's: the seat-fence sudo paste installs them.
 belongs() {
   case $2 in
     gloval | exedore) return 0 ;;
-    dolza) [[ $1 == josui || $1 == vertex* || $1 == bvertex* ]] ;;
-    breetai) [[ $1 == vertex* || $1 == bvertex* ]] ;;   # Prime's key stays off Scott's laptop
+    dolza | breetai)
+      [[ $1 == josui ]] && { [ "$2" = dolza ]; return; }   # Prime's key stays off Scott's laptop
+      case $(seat_host "$1") in dolza | breetai) return 0 ;; *) return 1 ;; esac ;;
     *) return 1 ;;
   esac
 }
