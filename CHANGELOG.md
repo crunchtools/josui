@@ -30,6 +30,10 @@ All notable changes to this project are documented here. The format follows
 - `tools/screenshot-mirror` and its unit and drop-ins: the bindfs view
   replaces the copy.
 
+### Fixed
+
+- `.sdlc/bin/sdlc` is sdlc's current bootstrap again: cosign comes from Red Hat's hardened image on registry.access.redhat.com, never ghcr.io (a2130).
+
 ## [1.0.1] - 2026-11-17
 
 ### Fixed
