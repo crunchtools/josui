@@ -12,21 +12,23 @@
 # key comment <host>-<seat> (dolza-dmax1, exedore-max3, breetai-bvertex2).
 # Every seat key is root on gloval and exedore. The boundary is the server a
 # seat runs on, not its billing: a seat on a CSB desktop (Dolza or breetai:
-# dmax, vertex, bmax, bvertex) is also smccarty on dolza and breetai; a seat on
-# Exedore never is (Scott, 2026-11-30, correcting a1769). Root on the desktops
+# dmax, vertex, bmax, bvertex) is also smccarty on dolza and breetai, as is
+# Prime; a seat on Exedore never is (Scott, 2026-11-30, correcting a1769). Root on the desktops
 # stays Vertex-only (a1769). This tool
 # writes only the files it reaches unprivileged: root on gloval and exedore,
 # smccarty on dolza and breetai. The Vertex root lines on the two desktops go
 # in through the seat-fence sudo paste Scott runs (crunchtools/seat-fence
 # README step S7), never from here. Each line is
-# `from="<pin>",restrict,pty`: <pin> is where that seat's ssh arrives from as
-# the target sees it (ssh-from.tsv in crunchtools/seat-fence), no port, agent
-# or X11 forwarding, a pty for interactive work. One exception: on its own
-# desktop a seat may listen on ten ports of that host's loopback (`ssh -R`),
-# so a person at the desktop can open the seat's dev server (seat-preview in
-# crunchtools/developer). Prime keeps its own
-# options (no agent or X11 forwarding) and goes to gloval, exedore and dolza,
-# never breetai. Granting
+# `from="<pin>",restrict,pty`: no port, agent or X11 forwarding, a pty for
+# interactive work. A seat's ssh leaves through its gateway's Trentina ssh
+# egress (a2171), so <pin> is where that gateway's ssh arrives from at the
+# target, not the seat's own address (ssh-from.tsv in crunchtools/seat-fence).
+# One exception: on its own desktop a seat may listen on ten ports of that
+# host's loopback (`ssh -R`), so a person at the desktop can open the seat's
+# dev server (seat-preview in crunchtools/developer). Prime keeps its own
+# options (no agent or X11 forwarding) and goes to every host, breetai
+# included (Scott, 2026-12-02).
+# Granting
 # twice changes nothing; granting after a key rotation replaces the line; a
 # grant on a host the seat does not belong on removes its line there. A host
 # that cannot be reached is reported and skipped; run again when it is up.
@@ -68,28 +70,37 @@ seat_host() {
     *) return 1 ;;
   esac
 }
-# Where a seat's ssh arrives from at a target (ssh-from.tsv). Prime is the
-# Dolza row everywhere.
-pin() {   # pin <seat-host> <target>
+# Which gateway's ssh egress a seat goes out through (a2171). Prime is on
+# Dolza's.
+seat_gateway() {
+  case $1 in
+    josui | dmax[1-4] | vertex[1-4]) echo dolza ;;
+    bmax[1-2] | bvertex[1-2]) echo breetai ;;
+    max[1-4]) echo gloval ;;
+    *) return 1 ;;
+  esac
+}
+# Where that gateway's ssh arrives from at a target (WireGuard addresses).
+pin() {   # pin <gateway> <target>
   case $1:$2 in
     dolza:exedore) echo 10.44.0.20,10.99.0.1 ;;
     dolza:*) echo 10.44.0.20 ;;
     breetai:*) echo 10.44.0.10 ;;
-    exedore:gloval) echo 10.44.0.24 ;;
-    exedore:exedore) echo 10.88.0.0/16 ;;
+    gloval:exedore) echo 10.44.0.1 ;;
+    gloval:gloval) echo 127.0.0.1,10.44.0.1,10.88.0.0/16 ;;
     *) return 1 ;;
   esac
 }
 # Does <target>'s file this tool writes carry <seat>'s key? Everyone is on
 # gloval and exedore (root); the desktops' smccarty files take every seat that
-# runs on a desktop, and dolza's takes Prime too (README S3: Prime's key is off
-# breetai). The desktops' /root files (Vertex only, a1769)
+# runs on a desktop, and Prime too (Scott, 2026-12-02). The desktops' /root
+# files (Vertex only, a1769)
 # are not this tool's: the seat-fence sudo paste installs them.
 belongs() {
   case $2 in
     gloval | exedore) return 0 ;;
     dolza | breetai)
-      [[ $1 == josui ]] && { [ "$2" = dolza ]; return; }   # Prime's key stays off Scott's laptop
+      [ "$1" = josui ] && return 0
       case $(seat_host "$1") in dolza | breetai) return 0 ;; *) return 1 ;; esac ;;
     *) return 1 ;;
   esac
@@ -159,8 +170,8 @@ apply() {
       tags+=" $(tag_of "$seat") $(legacy_of "$seat")"
       [ "$mode" = grant ] && belongs "$seat" "$name" || continue
       read -r type key _ < "$pubkeys/$seat.pub"
-      if [ "$seat" = josui ]; then opts="from=\"$(pin dolza "$name")\",no-agent-forwarding,no-X11-forwarding"
-      else opts="from=\"$(pin "$(seat_host "$seat")" "$name")\",restrict,pty$(preview_opts "$seat" "$name")"; fi
+      if [ "$seat" = josui ]; then opts="from=\"$(pin "$(seat_gateway "$seat")" "$name")\",no-agent-forwarding,no-X11-forwarding"
+      else opts="from=\"$(pin "$(seat_gateway "$seat")" "$name")\",restrict,pty$(preview_opts "$seat" "$name")"; fi
       hl+="$opts $type $key $(tag_of "$seat")"$'\n'
     done
     if [ "$how" = local ]; then
