@@ -53,7 +53,7 @@ FROM = {  # (gateway, target) -> from=: where that gateway's ssh egress arrives 
     ("breetai", "dolza"): "10.44.0.10",
     ("breetai", "breetai"): "10.44.0.10",
     ("gloval", "exedore"): "10.44.0.1",
-    ("gloval", "gloval"): "127.0.0.1,10.44.0.1,10.88.0.0/16",
+    ("gloval", "gloval"): "10.44.0.1",
 }
 GATEWAY = {"dolza": "dolza", "breetai": "breetai", "exedore": "gloval"}  # seat host -> gateway
 

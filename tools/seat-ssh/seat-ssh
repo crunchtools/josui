@@ -87,7 +87,7 @@ pin() {   # pin <gateway> <target>
     dolza:*) echo 10.44.0.20 ;;
     breetai:*) echo 10.44.0.10 ;;
     gloval:exedore) echo 10.44.0.1 ;;
-    gloval:gloval) echo 127.0.0.1,10.44.0.1,10.88.0.0/16 ;;
+    gloval:gloval) echo 10.44.0.1 ;;
     *) return 1 ;;
   esac
 }
