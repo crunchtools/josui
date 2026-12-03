@@ -16,6 +16,7 @@ All notable changes to this project are documented here. The format follows
   strands the vertex seats' `gatehouse.env` on the old address (a868).
 
 ### Changed
+- ci.yml's `gate` job gains `id-token: write`, so sdlc's scott-rules check can ask the Ashigaru Desk whether Scott approved a fenced rule change (a2271).
 - `deploy/dolza/trentina.container`: a copy of Dolza's gateway quadlet, now with a pinned bridge address so the seats' baked `gatehouse.env` survives a gateway restart.
 - Dolza's `crunchtools` network hands out dynamic addresses only from 10.89.0.100-.254, so the gateway's pinned .55 can never go to another container.
 - Dolza's Vertex seats run Gatehouse on their own gateway token (profile `dolza-gatehouse`), mounted as `gatehouse.env` by `deploy/dolza/vertex@.container.d/gatehouse.conf`. Its only route is the guarded egress `/proxy/http/openrouter-gatehouse`; the token alone is not a boundary, the gateway's semantic request guard is. Until Trentina stops L2 flagging Gatehouse's prompts, that route refuses every review.
