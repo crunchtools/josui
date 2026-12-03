@@ -21,6 +21,18 @@ import unittest
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parent.parent / "tools/seat-ssh/seat-ssh"
+# The ten loopback ports a desktop seat may listen on at its own desktop
+# (seat-preview); none anywhere else.
+PREVIEW_PORTS = 10
+PREVIEW_BASE = {"dmax1": 5050, "vertex1": 5010, "bmax1": 5050, "bvertex1": 5010}
+
+
+def preview(seat: str, target: str) -> str:
+    if TAGS[seat].split("-")[0] != target or seat not in PREVIEW_BASE:
+        return ""
+    base = PREVIEW_BASE[seat]
+    ports = "".join(f',permitlisten="127.0.0.1:{p}"' for p in range(base, base + PREVIEW_PORTS))
+    return f',port-forwarding,permitopen="127.0.0.1:1"{ports}'
 
 
 HOSTS = ("gloval", "exedore", "breetai", "dolza")
@@ -87,7 +99,8 @@ class SeatSshTest(unittest.TestCase):
 
     def line(self, seat: str, target: str) -> str:
         host = TAGS[seat].split("-")[0]
-        return f'from="{FROM[(host, target)]}",restrict,pty ssh-ed25519 {self.keys[seat]} {TAGS[seat]}'
+        opts = f'from="{FROM[(host, target)]}",restrict,pty{preview(seat, target)}'
+        return f"{opts} ssh-ed25519 {self.keys[seat]} {TAGS[seat]}"
 
     def test_every_seat_is_root_on_gloval_and_exedore_with_its_own_pin(self) -> None:
         result = self.run_tool("grant")
@@ -358,3 +371,25 @@ class SeatAttachTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PreviewPortsTest(unittest.TestCase):
+    """Only a desktop seat on its own desktop may listen, and only on its ten ports."""
+
+    def test_blocks_do_not_overlap(self) -> None:
+        seats = ["vertex1", "vertex2", "vertex3", "vertex4", "dmax1", "dmax2", "dmax3", "dmax4"]
+        out = subprocess.run(
+            [
+                "bash",
+                "-c",
+                f'source <(sed -n "/^seat_host()/,/^}}/p;/^preview_opts()/,/^}}/p" {SCRIPT}); '
+                + "; ".join(f"preview_opts {s} dolza; echo" for s in seats),
+            ],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.splitlines()
+        ports = [re.findall(r"127\.0\.0\.1:(\d+)", line)[1:] for line in out]
+        self.assertTrue(all(len(p) == PREVIEW_PORTS for p in ports))
+        flat = [p for block in ports for p in block]
+        self.assertEqual(len(flat), len(set(flat)))
