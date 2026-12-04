@@ -21,7 +21,10 @@
 # README step S7), never from here. Each line is
 # `from="<pin>",restrict,pty`: <pin> is where that seat's ssh arrives from as
 # the target sees it (ssh-from.tsv in crunchtools/seat-fence), no port, agent
-# or X11 forwarding, a pty for interactive work. Prime keeps its own
+# or X11 forwarding, a pty for interactive work. One exception: on its own
+# desktop a seat may listen on ten ports of that host's loopback (`ssh -R`),
+# so a person at the desktop can open the seat's dev server (seat-preview in
+# crunchtools/developer). Prime keeps its own
 # options (no agent or X11 forwarding) and goes to gloval, exedore and dolza,
 # never breetai. Granting
 # twice changes nothing; granting after a key rotation replaces the line; a
@@ -92,6 +95,25 @@ belongs() {
   esac
 }
 tag_of() { echo "$(seat_host "$1")-$1"; }
+# The ssh options that let a seat preview a dev server on its own desktop:
+# remote forwards onto that host's 127.0.0.1 only, on the seat's ten ports
+# (5000 + 10*slot .. +9; slot is N for vertexN/bvertexN, N+4 for dmaxN/bmaxN,
+# as seat-preview computes from JOSUI_NAME). permitopen names a closed port so
+# `ssh -L` stays useless: port-forwarding re-enables both directions.
+# Empty anywhere else: no forwarding to gloval, exedore or the other desktop.
+preview_opts() {   # preview_opts <seat> <target>
+  local slot base port opts
+  [ "$(seat_host "$1")" = "$2" ] || return 0
+  case $1 in
+    vertex[1-4] | bvertex[1-2]) slot=${1##*vertex} ;;
+    dmax[1-4] | bmax[1-2]) slot=$(( ${1##*max} + 4 )) ;;
+    *) return 0 ;;
+  esac
+  base=$(( 5000 + 10 * slot ))
+  opts=',port-forwarding,permitopen="127.0.0.1:1"'
+  for port in $(seq "$base" $(( base + 9 ))); do opts+=",permitlisten=\"127.0.0.1:$port\""; done
+  printf '%s' "$opts"
+}
 # Old comments a grant also clears for this seat: breetai's vertexN@breetai
 # and breetai-vertexN (the pre-a1753 tags there).
 legacy_of() { case $1 in vertex[1-4]) echo "$1@breetai breetai-$1" ;; esac; }
@@ -138,7 +160,7 @@ apply() {
       [ "$mode" = grant ] && belongs "$seat" "$name" || continue
       read -r type key _ < "$pubkeys/$seat.pub"
       if [ "$seat" = josui ]; then opts="from=\"$(pin dolza "$name")\",no-agent-forwarding,no-X11-forwarding"
-      else opts="from=\"$(pin "$(seat_host "$seat")" "$name")\",restrict,pty"; fi
+      else opts="from=\"$(pin "$(seat_host "$seat")" "$name")\",restrict,pty$(preview_opts "$seat" "$name")"; fi
       hl+="$opts $type $key $(tag_of "$seat")"$'\n'
     done
     if [ "$how" = local ]; then

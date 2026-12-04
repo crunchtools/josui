@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `seat-ssh grant` lets each desktop seat listen on ten ports of its own desktop's loopback
+  (`port-forwarding` plus one `permitlisten="127.0.0.1:<port>"` each; Vertex N gets
+  5000+10N to +9, Max N gets 5000+10(N+4) to +9). That is what `seat-preview` in
+  crunchtools/developer needs to show a seat's dev server to the person at the desktop.
+  `permitopen` names a closed port, so `ssh -L` into the desktop stays refused, and lines on
+  gloval, exedore and the other desktop are unchanged.
+
 ### Fixed
 - `pyproject.toml` states the released version, so the Ashigaru App can tag the next release.
 - `tools/seat-ssh/seat` reads the host from bash's `$HOSTNAME` instead of `hostname -s`, so it runs where no `hostname` binary is installed (the sdlc 0.18 image), and its tests pin `SEAT_HOST=dolza` so they pass on any host (a1881).
