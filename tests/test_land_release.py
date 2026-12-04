@@ -40,6 +40,7 @@ case "$*" in
 esac
 """
 SKOPEO = r"""#!/bin/bash
+[ -n "${SKOPEO_ERR:-}" ] && { echo "$SKOPEO_ERR" >&2; exit 1; }
 printf '{"Repository": "quay.io/crunchtools/x", "Tags": [%s]}\n' "$SKOPEO_TAGS"
 """
 
@@ -209,6 +210,9 @@ class LandReleaseTest(unittest.TestCase):
         proc, _ = self.land(*args, **ok, SKOPEO_TAGS='"7x4x0", "7.4.0-rc1"')
         self.assertEqual(proc.returncode, 1)
         self.assertIn("image not published", proc.stdout)
+        proc, _ = self.land(*args, **ok, SKOPEO_ERR="unauthorized: access to the requested resource")
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("skopeo list-tags ashigaru failed: unauthorized", proc.stderr)
 
     def test_bad_arguments_print_usage(self) -> None:
         for args in (

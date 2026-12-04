@@ -74,8 +74,13 @@ done
 st=$(ghq pr view "$num" --repo "$R" --json state -q .state) || exit 2
 [ "$st" = MERGED ] || { echo "release PR $num not merged${merr:+: $merr}"; exit 1; }
 [ -z "$IMG" ] && exit 0
+serr=0
 for i in $(seq 60); do
-  skopeo list-tags "docker://quay.io/crunchtools/$IMG" 2>/dev/null | grep -qF "\"$V\"" && { echo "image $IMG:$V published"; exit 0; }
+  if tags=$(skopeo list-tags "docker://quay.io/crunchtools/$IMG" 2>&1); then
+    serr=0; grep -qF "\"$V\"" <<<"$tags" && { echo "image $IMG:$V published"; exit 0; }
+  else
+    serr=$((serr + 1)); [ "$serr" -ge 3 ] && die "skopeo list-tags $IMG failed: $tags"
+  fi
   nap 60
 done
 echo "image not published"; exit 1
