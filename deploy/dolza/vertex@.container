@@ -25,8 +25,8 @@ Unmask=/proc/*
 AddDevice=/dev/fuse
 # Its own env file, never Prime's: Prime's carries the operator token.
 EnvironmentFile=%t/srv-secrets/vertex/vertex.env
-Environment=JOSUI_MAX_TOOL_CALLS=500
-Environment=JOSUI_MAX_REPEAT=5
+Environment=JOSUI_MAX_TOOL_CALLS=5000
+Environment=JOSUI_MAX_REPEAT=10
 Environment=JOSUI_ANSWER_PERMISSIONS=1
 Environment=JOSUI_MODE=worker
 Environment="JOSUI_NAME=Dolza %i - Vertex"

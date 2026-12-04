@@ -24,8 +24,8 @@ SecurityLabelDisable=true
 Unmask=/proc/*
 AddDevice=/dev/fuse
 EnvironmentFile=%t/srv-secrets/dmax/dmax.env
-Environment=JOSUI_MAX_TOOL_CALLS=500
-Environment=JOSUI_MAX_REPEAT=5
+Environment=JOSUI_MAX_TOOL_CALLS=5000
+Environment=JOSUI_MAX_REPEAT=10
 Environment=JOSUI_ANSWER_PERMISSIONS=1
 Environment=JOSUI_MODE=worker
 Environment=JOSUI_RC=1
