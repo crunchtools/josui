@@ -310,11 +310,20 @@ class SeatSshTest(unittest.TestCase):
         self.write_pins({**FROM, ("dolza", "gloval"): "192.0.2.0/24,198.51.100.7"})
         self.assertEqual(self.run_tool("grant", "vertex1").returncode, 0)
 
-    def test_a_pin_table_row_naming_an_unknown_host_is_refused(self) -> None:
-        self.pins.write_text(self.pins.read_text() + "dolza\tsomewhere\t192.0.2.5\n")
-        result = self.run_tool("grant", "vertex1")
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("unknown target: somewhere", result.stderr)
+    def test_a_malformed_pin_table_row_is_refused_before_any_write(self) -> None:
+        good = self.pins.read_text()
+        for row, error in (
+            ("dolza\tsomewhere\t192.0.2.5", "unknown target: somewhere"),
+            ("somewhere\tgloval\t192.0.2.5", "unknown gateway: somewhere"),
+            ("dolza\tgloval\t192.0.2.5\textra", "more than three fields"),
+        ):
+            with self.subTest(row=row):
+                self.pins.write_text(good + row + "\n")
+                result = self.run_tool("grant", "vertex1")
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(error, result.stderr)
+                self.assertFalse(self.files["gloval"].exists())
+                self.assertEqual(self.files["dolza"].read_text(), "ssh-ed25519 SCOTT scott@breetai\n")
 
     def test_revoke_needs_no_pin_table(self) -> None:
         self.run_tool("grant")
