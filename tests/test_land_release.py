@@ -29,13 +29,18 @@ case "$*" in
     echo "GraphQL: Could not resolve to a Repository with the name 'crunchtools/nosuchrepo'." >&2; exit 1;;
   "run view "*"--json jobs"*) printf '%b' "${GH_JOBS:-}";;
   "run view "*) printf '%b' "$GH_RUN";;
-  "pr list "*) [ -e "$GH_LOG.merged" ] && printf '12\tMERGED' || printf '%b' "${GH_PR_ROW:-}";;
+  "pr list "*) [ -n "${GH_PR_LIST_ERR:-}" ] && { echo "$GH_PR_LIST_ERR" >&2; exit 1; }
+    [ -e "$GH_LOG.merged" ] && printf '12\tMERGED' || printf '%b' "${GH_PR_ROW:-}";;
   "pr view "*"headRefOid"*) echo deadbeef;;
-  "pr view "*) echo "${GH_PR_STATE:-MERGED}";;
+  "pr view "*) [ -e "$GH_LOG.merged" ] && echo MERGED || echo "${GH_PR_STATE:-MERGED}";;
   "pr checks "*) printf '%b' "${GH_CHECKS:-ci\\tpass\\n}"; exit "${GH_CHECKS_RC:-0}";;
-  "pr merge "*) touch "$GH_LOG.merged";;
+  "pr merge "*) [ -n "${GH_MERGE_ERR:-}" ] && { echo "$GH_MERGE_ERR" >&2; exit 1; }
+    touch "$GH_LOG.merged";;
   *) echo "stub gh: unexpected: $*" >&2; exit 1;;
 esac
+"""
+SKOPEO = r"""#!/bin/bash
+printf '{"Repository": "quay.io/crunchtools/x", "Tags": [%s]}\n' "$SKOPEO_TAGS"
 """
 
 
@@ -48,6 +53,9 @@ class LandReleaseTest(unittest.TestCase):
         gh = bindir / "gh"
         gh.write_text(STUB)
         gh.chmod(0o755)
+        skopeo = bindir / "skopeo"
+        skopeo.write_text(SKOPEO)
+        skopeo.chmod(0o755)
         self.log = Path(self.tmp.name) / "gh.log"
         self.log.touch()
         self.env = {
@@ -160,12 +168,55 @@ class LandReleaseTest(unittest.TestCase):
         self.assertIn("gh pr checks 12 failed: HTTP 401", proc.stderr)
         self.assertFalse(any(c.startswith("pr merge") for c in self.calls()))
 
+    def test_run_still_going_after_40_polls_is_a_failure(self) -> None:
+        proc, _ = self.land("ashigaru", "7.4.0", "1", GH_RUN=r"in_progress\t")
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("still 'in_progress", proc.stdout)
+        self.assertEqual(len(self.calls()), 40)
+
+    def test_pr_list_error_is_not_a_silent_wait(self) -> None:
+        proc, _ = self.land(
+            "ashigaru", "7.4.0", "1", GH_RUN=r"completed\tsuccess", GH_PR_LIST_ERR="HTTP 403: rate limited"
+        )
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("HTTP 403: rate limited", proc.stderr)
+        self.assertEqual(len([c for c in self.calls() if c.startswith("pr list")]), 3)
+
+    def test_no_release_pr_is_a_failure(self) -> None:
+        proc, _ = self.land("ashigaru", "7.4.0", "1", GH_RUN=r"completed\tsuccess", GH_PR_ROW=r"\t")
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("no release PR for 7.4.0 in crunchtools/ashigaru", proc.stdout)
+
+    def test_refused_merge_is_reported(self) -> None:
+        proc, _ = self.land(
+            "ashigaru",
+            "7.4.0",
+            "1",
+            GH_RUN=r"completed\tsuccess",
+            GH_PR_ROW=r"12\tOPEN",
+            GH_PR_STATE="OPEN",
+            GH_MERGE_ERR="Pull request is not mergeable",
+        )
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("release PR 12 not merged: Pull request is not mergeable", proc.stdout)
+
+    def test_image_tag_is_matched_exactly(self) -> None:
+        args = ("ashigaru", "7.4.0", "1", "ashigaru")
+        ok = {"GH_RUN": r"completed\tsuccess", "GH_PR_ROW": r"12\tMERGED"}
+        proc, _ = self.land(*args, **ok, SKOPEO_TAGS='"7.3.0", "7.4.0"')
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("image ashigaru:7.4.0 published", proc.stdout)
+        proc, _ = self.land(*args, **ok, SKOPEO_TAGS='"7x4x0", "7.4.0-rc1"')
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("image not published", proc.stdout)
+
     def test_bad_arguments_print_usage(self) -> None:
         for args in (
             (),
             ("ashigaru", "7.4.0"),
             ("ashigaru", "v7", "1"),
             ("ashigaru", "7.4.0garbage", "1"),
+            ("ashigaru", "07.4.0", "1"),
             ("ashigaru", "7.4.0", "abc"),
             ("crunchtools/crunchtools/ashigaru", "7.4.0", "1"),
         ):

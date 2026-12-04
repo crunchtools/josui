@@ -18,21 +18,22 @@ nap() { sleep "${LAND_RELEASE_SLEEP:-$1}"; }
 [ $# -ge 3 ] && [ $# -le 4 ] || usage
 case "$1" in */*/* | /* | */ | "") usage;; */*) R=$1;; *) R=crunchtools/$1;; esac
 V=$2; RUN=$3; IMG=${4:-}
-[[ $V =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || die "VERSION '$V' is not X.Y.Z"
+[[ $V =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || die "VERSION '$V' is not X.Y.Z"
 [[ $RUN =~ ^[0-9]+$ ]] || die "RUN_ID '$RUN' is not a number"
 
-# ghq ARGS...: gh's stdout, retried twice on an error; a third error exits 2.
+# ghq ARGS...: gh's stdout, retried twice on an error; a third error prints
+# gh's message and returns 2, which every caller turns into exit 2.
 ghq() {
   local out try
   for try in 1 2 3; do
     out=$(gh "$@" 2>&1) && { printf '%s' "$out"; return 0; }
     [ "$try" -lt 3 ] && nap 5
   done
-  die "gh $1 $2 failed: $out"
+  echo "${0##*/}: gh $* failed: $out" >&2; return 2
 }
 
 for i in $(seq 40); do
-  s=$(ghq run view "$RUN" --repo "$R" --json status,conclusion -q '[.status,.conclusion]|@tsv')
+  s=$(ghq run view "$RUN" --repo "$R" --json status,conclusion -q '[.status,.conclusion]|@tsv') || exit 2
   [ -n "$s" ] || die "gh run view $RUN --repo $R returned no status"
   case "$s" in
     completed$'\t'success) echo "dispatch ok"; break;;
@@ -50,14 +51,14 @@ for i in $(seq 40); do
 done
 num=""; cerr=0; merr=""
 for i in $(seq 90); do
-  row=$(ghq pr list --repo "$R" --state all --search "release $V in:title" --json number,state -q '.[0]|[.number,.state]|@tsv')
+  row=$(ghq pr list --repo "$R" --state all --search "release $V in:title" --json number,state -q '.[0]|[.number,.state]|@tsv') || exit 2
   num=$(cut -f1 <<<"$row"); st=$(cut -f2 <<<"$row")
   if [ -n "$num" ] && [ "$num" != null ]; then
     [ "$st" = MERGED ] && { echo "release PR $num merged"; break; }
     # gh pr checks: 0 all passed, 8 some pending, 1 a check failed or gh itself did.
     out=$(gh pr checks "$num" --repo "$R" 2>&1); rc=$?
     case "$rc" in
-      0) h=$(ghq pr view "$num" --repo "$R" --json headRefOid -q .headRefOid)
+      0) h=$(ghq pr view "$num" --repo "$R" --json headRefOid -q .headRefOid) || exit 2
          merr=$(gh pr merge "$num" --repo "$R" --squash --match-head-commit "$h" 2>&1 >/dev/null) || :;;
       8) cerr=0;;
       *) if grep -q $'\tfail' <<<"$out"; then
@@ -70,7 +71,8 @@ for i in $(seq 90); do
   nap 45
 done
 [ -n "$num" ] && [ "$num" != null ] || { echo "no release PR for $V in $R"; exit 1; }
-[ "$(ghq pr view "$num" --repo "$R" --json state -q .state)" = MERGED ] || { echo "release PR $num not merged${merr:+: $merr}"; exit 1; }
+st=$(ghq pr view "$num" --repo "$R" --json state -q .state) || exit 2
+[ "$st" = MERGED ] || { echo "release PR $num not merged${merr:+: $merr}"; exit 1; }
 [ -z "$IMG" ] && exit 0
 for i in $(seq 60); do
   skopeo list-tags "docker://quay.io/crunchtools/$IMG" 2>/dev/null | grep -qF "\"$V\"" && { echo "image $IMG:$V published"; exit 0; }
