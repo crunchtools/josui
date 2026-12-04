@@ -1,0 +1,16 @@
+# seat-ssh's pin table: <gateway> <target> <from>, tab-separated. <from> is
+# where <gateway>'s ssh egress arrives from as <target> sees it, one IPv4
+# address or CIDR, or a comma-separated list. A grant needs a row for every
+# gateway and target it writes. The real table lives on the host
+# (SEAT_SSH_PINS, default ~/Projects/dolza-services/agents-ssh/ssh-from.tsv);
+# these are documentation addresses (RFC 5737), not real ones.
+dolza	gloval	192.0.2.20
+dolza	exedore	192.0.2.20,198.51.100.1
+dolza	dolza	192.0.2.20
+dolza	breetai	192.0.2.20
+breetai	gloval	192.0.2.10
+breetai	exedore	192.0.2.10
+breetai	dolza	192.0.2.10
+breetai	breetai	192.0.2.10
+gloval	exedore	192.0.2.1
+gloval	gloval	192.0.2.1

@@ -43,17 +43,20 @@ TAGS = {
     "bmax1": "breetai-bmax1",
     "bvertex1": "breetai-bvertex1",
 }
-FROM = {  # (gateway, target) -> from=: where that gateway's ssh egress arrives from
-    ("dolza", "gloval"): "10.44.0.20",
-    ("dolza", "exedore"): "10.44.0.20,10.99.0.1",
-    ("dolza", "dolza"): "10.44.0.20",
-    ("dolza", "breetai"): "10.44.0.20",
-    ("breetai", "gloval"): "10.44.0.10",
-    ("breetai", "exedore"): "10.44.0.10",
-    ("breetai", "dolza"): "10.44.0.10",
-    ("breetai", "breetai"): "10.44.0.10",
-    ("gloval", "exedore"): "10.44.0.1",
-    ("gloval", "gloval"): "10.44.0.1",
+# (gateway, target) -> from=: where that gateway's ssh egress arrives from.
+# The real table is the host's (SEAT_SSH_PINS); these are RFC 5737
+# documentation addresses, as in tools/seat-ssh/ssh-from.tsv.example.
+FROM = {
+    ("dolza", "gloval"): "192.0.2.20",
+    ("dolza", "exedore"): "192.0.2.20,198.51.100.1",
+    ("dolza", "dolza"): "192.0.2.20",
+    ("dolza", "breetai"): "192.0.2.20",
+    ("breetai", "gloval"): "192.0.2.10",
+    ("breetai", "exedore"): "192.0.2.10",
+    ("breetai", "dolza"): "192.0.2.10",
+    ("breetai", "breetai"): "192.0.2.10",
+    ("gloval", "exedore"): "192.0.2.1",
+    ("gloval", "gloval"): "192.0.2.1",
 }
 GATEWAY = {"dolza": "dolza", "breetai": "breetai", "exedore": "gloval"}  # seat host -> gateway
 
@@ -80,6 +83,12 @@ class SeatSshTest(unittest.TestCase):
             for host, path in self.files.items()
         )
         self.root = root
+        self.pins = root / "ssh-from.tsv"
+        self.write_pins(FROM)
+
+    def write_pins(self, table: dict[tuple[str, str], str]) -> None:
+        rows = "".join(f"{gw}\t{target}\t{src}\n" for (gw, target), src in table.items())
+        self.pins.write_text("# gateway\ttarget\tfrom\n\n" + rows)
 
     def keygen(self, root: Path, seat: str, tag: str) -> None:
         subprocess.run(
@@ -89,7 +98,12 @@ class SeatSshTest(unittest.TestCase):
         (root / f"{seat}.pub").rename(self.pubkeys / f"{seat}.pub")
 
     def run_tool(self, *args: str, hosts: str | None = None) -> subprocess.CompletedProcess[str]:
-        env = {**os.environ, "SEAT_SSH_PUBKEYS": str(self.pubkeys), "SEAT_SSH_HOSTS": hosts or self.hosts}
+        env = {
+            **os.environ,
+            "SEAT_SSH_PUBKEYS": str(self.pubkeys),
+            "SEAT_SSH_HOSTS": hosts or self.hosts,
+            "SEAT_SSH_PINS": str(self.pins),
+        }
         return subprocess.run(
             ["bash", str(SCRIPT), *args], env=env, capture_output=True, text=True, check=False
         )
@@ -144,7 +158,7 @@ class SeatSshTest(unittest.TestCase):
         self.assertIn("SCOTT", text)
 
     def test_an_exedore_seat_grant_removes_the_line_dolza_should_not_have(self) -> None:
-        self.files["dolza"].write_text('from="10.44.0.24",restrict ssh-ed25519 OLD exedore-max1\n')
+        self.files["dolza"].write_text('from="192.0.2.24",restrict ssh-ed25519 OLD exedore-max1\n')
         result = self.run_tool("grant", "max1")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotIn("exedore-max1", self.files["dolza"].read_text())
@@ -231,6 +245,7 @@ class SeatSshTest(unittest.TestCase):
             "PATH": f"{fake}:{os.environ['PATH']}",
             "SEAT_SSH_PUBKEYS": str(self.pubkeys),
             "SEAT_SSH_HOSTS": f"exedore|bash -c|{self.files['exedore']}",
+            "SEAT_SSH_PINS": str(self.pins),
         }
         result = subprocess.run(
             ["bash", str(SCRIPT), "grant"], env=env, capture_output=True, text=True, check=False
@@ -260,6 +275,62 @@ class SeatSshTest(unittest.TestCase):
         result = self.run_tool("revoke", ".*")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("not a seat name", result.stderr)
+
+    def test_a_grant_without_the_pin_table_is_refused(self) -> None:
+        self.pins.unlink()
+        result = self.run_tool("grant")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("no pin table", result.stderr)
+        self.assertFalse(self.files["gloval"].exists())
+        self.assertEqual(self.files["exedore"].read_text(), "ssh-ed25519 SCOTT scott@breetai\n")
+
+    def test_a_grant_missing_a_pin_it_needs_writes_nowhere(self) -> None:
+        self.write_pins({k: v for k, v in FROM.items() if k != ("gloval", "exedore")})
+        result = self.run_tool("grant", "dmax1", "max1")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("no pin for gloval -> exedore", result.stderr)
+        self.assertFalse(self.files["gloval"].exists())
+        self.assertNotIn("dolza-dmax1", self.files["dolza"].read_text())
+
+    def test_a_pin_that_is_not_an_address_is_refused(self) -> None:
+        for bad in (
+            '192.0.2.20",command="sh',
+            "256.0.2.1",
+            "192.0.2.0/33",
+            "192.0.2",
+            "192.0.2.1/",
+            "gloval",
+        ):
+            with self.subTest(bad=bad):
+                self.write_pins({**FROM, ("dolza", "gloval"): bad})
+                result = self.run_tool("grant", "vertex1")
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("not an IPv4 address or CIDR list", result.stderr)
+                self.assertFalse(self.files["gloval"].exists())
+        self.write_pins({**FROM, ("dolza", "gloval"): "192.0.2.0/24,198.51.100.7"})
+        self.assertEqual(self.run_tool("grant", "vertex1").returncode, 0)
+
+    def test_a_malformed_pin_table_row_is_refused_before_any_write(self) -> None:
+        good = self.pins.read_text()
+        for row, error in (
+            ("dolza\tsomewhere\t192.0.2.5", "unknown target: somewhere"),
+            ("somewhere\tgloval\t192.0.2.5", "unknown gateway: somewhere"),
+            ("dolza\tgloval\t192.0.2.5\textra", "more than three fields"),
+        ):
+            with self.subTest(row=row):
+                self.pins.write_text(good + row + "\n")
+                result = self.run_tool("grant", "vertex1")
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(error, result.stderr)
+                self.assertFalse(self.files["gloval"].exists())
+                self.assertEqual(self.files["dolza"].read_text(), "ssh-ed25519 SCOTT scott@breetai\n")
+
+    def test_revoke_needs_no_pin_table(self) -> None:
+        self.run_tool("grant")
+        self.pins.unlink()
+        result = self.run_tool("revoke", "vertex1")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("dolza-vertex1", self.files["gloval"].read_text())
 
     def test_list_shows_the_seats_each_host_accepts(self) -> None:
         self.run_tool("grant", "vertex1", "max1")
