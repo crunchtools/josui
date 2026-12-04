@@ -16,6 +16,7 @@ All notable changes to this project are documented here. The format follows
   gloval, exedore and the other desktop are unchanged.
 
 ### Fixed
+- `tools/land-release/josui-land-release` fails fast instead of waiting in silence: REPO may be `name` or `owner/name` (it used to prefix `crunchtools/` unconditionally, so `crunchtools/ashigaru` polled a nonexistent repo for twenty minutes); a gh error that survives two retries, or an empty run status, exits 2 with gh's message; a failed or cancelled run exits 1 at once naming the failed jobs and the `gh run rerun --failed` command; a run still going after 40 polls, or no release PR, is a failure rather than a fall-through. Adds a usage line, argument checks, install notes, and stub-gh tests (a2329).
 - `pyproject.toml` states the released version, so the Ashigaru App can tag the next release.
 - `tools/seat-ssh/seat` reads the host from bash's `$HOSTNAME` instead of `hostname -s`, so it runs where no `hostname` binary is installed (the sdlc 0.18 image), and its tests pin `SEAT_HOST=dolza` so they pass on any host (a1881).
 

@@ -1,14 +1,55 @@
 #!/bin/bash
-# land.sh REPO VERSION RUN_ID [IMAGE]: wait for a release dispatch, merge its release PR when green, wait for the image tag.
+# josui-land-release REPO VERSION RUN_ID [IMAGE]: wait for a release dispatch,
+# merge its release PR when green, wait for the image tag.
+#
+# REPO is "name" (crunchtools/ is assumed) or "owner/name". A failed or
+# cancelled run exits 1 at once with the failed jobs and the rerun command; a
+# gh error that survives a couple of retries exits 2 with gh's own message,
+# never a silent wait.
+#
+# Install: Prime copies this file to ~/.local/bin/josui-land-release on Dolza.
+# LAND_RELEASE_SLEEP overrides every wait (the tests set it to 0).
 set -u
-R=crunchtools/$1; V=$2; RUN=$3; IMG=${4:-}
+
+usage() { echo "usage: ${0##*/} REPO VERSION RUN_ID [IMAGE]" >&2; exit 2; }
+die() { echo "${0##*/}: $*" >&2; exit 2; }
+nap() { sleep "${LAND_RELEASE_SLEEP:-$1}"; }
+
+[ $# -ge 3 ] && [ $# -le 4 ] || usage
+case "$1" in */*/* | /* | */ | "") usage;; */*) R=$1;; *) R=crunchtools/$1;; esac
+V=$2; RUN=$3; IMG=${4:-}
+[[ $V =~ ^[0-9]+\.[0-9]+\.[0-9]+ ]] || die "VERSION '$V' is not X.Y.Z"
+[[ $RUN =~ ^[0-9]+$ ]] || die "RUN_ID '$RUN' is not a number"
+
+# ghq ARGS...: gh's stdout, retried twice on an error; a third error exits 2.
+ghq() {
+  local out try
+  for try in 1 2 3; do
+    out=$(gh "$@" 2>&1) && { printf '%s' "$out"; return 0; }
+    [ "$try" -lt 3 ] && nap 5
+  done
+  die "gh $1 $2 failed: $out"
+}
+
 for i in $(seq 40); do
-  s=$(gh run view "$RUN" --repo "$R" --json status,conclusion -q '[.status,.conclusion]|@tsv')
-  case "$s" in completed$'\t'success) echo "dispatch ok"; break;; completed*) echo "dispatch failed: $s"; exit 1;; esac
-  sleep 30
+  s=$(ghq run view "$RUN" --repo "$R" --json status,conclusion -q '[.status,.conclusion]|@tsv')
+  [ -n "$s" ] || die "gh run view $RUN --repo $R returned no status"
+  case "$s" in
+    completed$'\t'success) echo "dispatch ok"; break;;
+    completed*)
+      echo "dispatch failed: run $RUN in $R concluded ${s#completed$'\t'}"
+      jobs=$(gh run view "$RUN" --repo "$R" --json jobs \
+        -q '.jobs[]|select(.conclusion!="success" and .conclusion!="skipped")|"  \(.name): \(.conclusion)"' 2>/dev/null)
+      [ -n "$jobs" ] && echo "failed jobs:" && echo "$jobs"
+      echo "rerun: gh run rerun $RUN --failed --repo $R"
+      exit 1;;
+  esac
+  [ "$i" -eq 40 ] && { echo "dispatch run $RUN still '$s' after 40 polls"; exit 1; }
+  nap 30
 done
+num=""
 for i in $(seq 90); do
-  row=$(gh pr list --repo "$R" --state all --search "release $V in:title" --json number,state -q '.[0]|[.number,.state]|@tsv')
+  row=$(ghq pr list --repo "$R" --state all --search "release $V in:title" --json number,state -q '.[0]|[.number,.state]|@tsv')
   num=$(cut -f1 <<<"$row"); st=$(cut -f2 <<<"$row")
   if [ -n "$num" ] && [ "$num" != null ]; then
     [ "$st" = MERGED ] && { echo "release PR $num merged"; break; }
@@ -16,16 +57,17 @@ for i in $(seq 90); do
     case "$c" in
       *fail*) echo "release PR $num FAILED: $c"; exit 1;;
       *pending*|"") ;;
-      *) h=$(gh pr view "$num" --repo "$R" --json headRefOid -q .headRefOid)
+      *) h=$(ghq pr view "$num" --repo "$R" --json headRefOid -q .headRefOid)
          gh pr merge "$num" --repo "$R" --squash --match-head-commit "$h" >/dev/null 2>&1 || true;;
     esac
   fi
-  sleep 45
+  nap 45
 done
-[ "$(gh pr view "$num" --repo "$R" --json state -q .state)" = MERGED ] || { echo "release PR not merged"; exit 1; }
+[ -n "$num" ] && [ "$num" != null ] || { echo "no release PR for $V in $R"; exit 1; }
+[ "$(ghq pr view "$num" --repo "$R" --json state -q .state)" = MERGED ] || { echo "release PR not merged"; exit 1; }
 [ -z "$IMG" ] && exit 0
 for i in $(seq 60); do
   skopeo list-tags "docker://quay.io/crunchtools/$IMG" 2>/dev/null | grep -q "\"$V\"" && { echo "image $IMG:$V published"; exit 0; }
-  sleep 60
+  nap 60
 done
 echo "image not published"; exit 1
