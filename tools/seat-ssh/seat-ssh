@@ -22,7 +22,7 @@
 # `from="<pin>",restrict,pty`: no port, agent or X11 forwarding, a pty for
 # interactive work. A seat's ssh leaves through its gateway's Trentina ssh
 # egress (a2171), so <pin> is where that gateway's ssh arrives from at the
-# target, not the seat's own address (ssh-from.tsv in crunchtools/seat-fence).
+# target, not the seat's own address (the host's pin table, SEAT_SSH_PINS below).
 # One exception: on its own desktop a seat may listen on ten ports of that
 # host's loopback (`ssh -R`), so a person at the desktop can open the seat's
 # dev server (seat-preview in crunchtools/developer). Prime keeps its own
@@ -38,9 +38,16 @@
 #   SEAT_SSH_HOSTS    newline-separated name|how|file entries replacing the
 #                     four hosts below (how is an ssh command, or "local");
 #                     names must be gloval, exedore, breetai, dolza
+#   SEAT_SSH_PINS     the pin table, <gateway> <target> <from> per line,
+#                     tab-separated (default
+#                     ~/Projects/dolza-services/agents-ssh/ssh-from.tsv). The
+#                     host provides it: the addresses are private and never in
+#                     this repo (ssh-from.tsv.example beside this script). A
+#                     grant refuses without it, or without a row it needs.
 set -uo pipefail
 
 pubkeys=${SEAT_SSH_PUBKEYS:-$HOME/Projects/dolza-services/agents-ssh/pubkeys}
+pins_file=${SEAT_SSH_PINS:-$HOME/Projects/dolza-services/agents-ssh/ssh-from.tsv}
 # host  how Scott reaches it  whose authorized_keys
 if [ -n "${SEAT_SSH_HOSTS:-}" ]; then
   mapfile -t hosts <<< "$SEAT_SSH_HOSTS"
@@ -80,16 +87,37 @@ seat_gateway() {
     *) return 1 ;;
   esac
 }
-# Where that gateway's ssh arrives from at a target (WireGuard addresses).
+# Where that gateway's ssh arrives from at a target: the host's pin table,
+# loaded and checked by load_pins before a grant writes anything.
+declare -A pins=()
 pin() {   # pin <gateway> <target>
-  case $1:$2 in
-    dolza:exedore) echo 10.44.0.20,10.99.0.1 ;;
-    dolza:*) echo 10.44.0.20 ;;
-    breetai:*) echo 10.44.0.10 ;;
-    gloval:exedore) echo 10.44.0.1 ;;
-    gloval:gloval) echo 10.44.0.1 ;;
-    *) return 1 ;;
-  esac
+  [ -n "${pins[$1:$2]:-}" ] || return 1
+  echo "${pins[$1:$2]}"
+}
+# from= lands inside a quoted authorized_keys option, so every entry must be
+# an IPv4 address or CIDR, nothing that could carry a quote or a command.
+valid_from() {
+  local addr octet bits
+  local IFS=,
+  for addr in $1; do
+    [[ $addr =~ ^([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})(/([0-9]{1,2}))?$ ]] || return 1
+    for octet in "${BASH_REMATCH[@]:1:4}"; do (( 10#$octet <= 255 )) || return 1; done
+    bits=${BASH_REMATCH[6]}
+    [ -z "$bits" ] || (( 10#$bits <= 32 )) || return 1
+  done
+}
+load_pins() {
+  local gateway target from rest n=0
+  [ -r "$pins_file" ] || die "no pin table at $pins_file (the host provides it; see ssh-from.tsv.example)"
+  while IFS=$'\t' read -r gateway target from rest || [ -n "$gateway" ]; do
+    n=$((n + 1))
+    [[ -z $gateway || $gateway == \#* ]] && continue
+    [ -z "$rest" ] || die "$pins_file:$n: more than three fields"
+    case $gateway in gloval | exedore | breetai | dolza) ;; *) die "$pins_file:$n: unknown gateway: $gateway" ;; esac
+    case $target in gloval | exedore | breetai | dolza) ;; *) die "$pins_file:$n: unknown target: $target" ;; esac
+    valid_from "$from" || die "$pins_file:$n: not an IPv4 address or CIDR list: $from"
+    pins[$gateway:$target]=$from
+  done < "$pins_file"
 }
 # Does <target>'s file this tool writes carry <seat>'s key? Everyone is on
 # gloval and exedore (root); the desktops' smccarty files take every seat that
@@ -138,8 +166,8 @@ seat-ssh list                show which seats each host accepts
 USAGE
 }
 # Everything that lands in an authorized_keys line is checked first: a key
-# type and base64 -- nothing that could carry a quote, comma or newline into
-# the options. The from= pins above are constants.
+# type and base64, and the from= pins (valid_from) -- nothing that could carry
+# a quote, comma or newline into the options.
 valid_seat() {
   [[ $1 =~ ^[a-z][a-z0-9-]*$ ]] || die "not a seat name: $1"
   seat_host "$1" > /dev/null || die "unknown seat: $1"
@@ -201,6 +229,16 @@ case "$cmd" in
         || die "$seat.pub: not a valid $type public key"
       [ "$seat" = josui ] || [ "$comment" = "$(tag_of "$seat")" ] \
         || die "$seat.pub: comment is '$comment', want '$(tag_of "$seat")'"
+    done
+    # Every pin this grant needs, before any host is touched.
+    load_pins
+    for seat; do
+      for entry in "${hosts[@]}"; do
+        IFS='|' read -r name _ <<< "$entry"
+        belongs "$seat" "$name" || continue
+        pin "$(seat_gateway "$seat")" "$name" > /dev/null \
+          || die "no pin for $(seat_gateway "$seat") -> $name in $pins_file"
+      done
     done
     apply "$*" grant ;;
   revoke)
