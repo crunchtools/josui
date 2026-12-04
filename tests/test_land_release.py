@@ -32,7 +32,7 @@ case "$*" in
   "pr list "*) [ -e "$GH_LOG.merged" ] && printf '12\tMERGED' || printf '%b' "${GH_PR_ROW:-}";;
   "pr view "*"headRefOid"*) echo deadbeef;;
   "pr view "*) echo "${GH_PR_STATE:-MERGED}";;
-  "pr checks "*) printf 'ci\tpass\n';;
+  "pr checks "*) printf '%b' "${GH_CHECKS:-ci\\tpass\\n}"; exit "${GH_CHECKS_RC:-0}";;
   "pr merge "*) touch "$GH_LOG.merged";;
   *) echo "stub gh: unexpected: $*" >&2; exit 1;;
 esac
@@ -132,11 +132,40 @@ class LandReleaseTest(unittest.TestCase):
             "pr merge 12 --repo crunchtools/ashigaru --squash --match-head-commit deadbeef", self.calls()
         )
 
+    def test_failed_release_pr_check_exits_with_its_name(self) -> None:
+        proc, _ = self.land(
+            "ashigaru",
+            "7.4.0",
+            "1",
+            GH_RUN=r"completed\tsuccess",
+            GH_PR_ROW=r"12\tOPEN",
+            GH_CHECKS=r"sdlc / check\tfail\t1m\turl\n",
+            GH_CHECKS_RC="1",
+        )
+        self.assertEqual(proc.returncode, 1, proc.stderr)
+        self.assertIn("release PR 12 FAILED:\n  sdlc / check", proc.stdout)
+        self.assertFalse(any(c.startswith("pr merge") for c in self.calls()))
+
+    def test_pr_checks_error_is_not_a_pass(self) -> None:
+        proc, _ = self.land(
+            "ashigaru",
+            "7.4.0",
+            "1",
+            GH_RUN=r"completed\tsuccess",
+            GH_PR_ROW=r"12\tOPEN",
+            GH_CHECKS=r"HTTP 401: Bad credentials\n",
+            GH_CHECKS_RC="1",
+        )
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("gh pr checks 12 failed: HTTP 401", proc.stderr)
+        self.assertFalse(any(c.startswith("pr merge") for c in self.calls()))
+
     def test_bad_arguments_print_usage(self) -> None:
         for args in (
             (),
             ("ashigaru", "7.4.0"),
             ("ashigaru", "v7", "1"),
+            ("ashigaru", "7.4.0garbage", "1"),
             ("ashigaru", "7.4.0", "abc"),
             ("crunchtools/crunchtools/ashigaru", "7.4.0", "1"),
         ):
