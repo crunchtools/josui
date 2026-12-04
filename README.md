@@ -112,8 +112,8 @@ session supervisor), `claude-agent-matrix` (the text bridge) and
 `claude-agent-trentina` (the crunchtools policy). Every Claude Code session in
 the container runs with `CLAUDE_AGENT=1`, so all of them are counted and logged.
 
-- **Circuit breakers:** `JOSUI_MAX_TOOL_CALLS` per conversation (default 500)
-  and `JOSUI_MAX_REPEAT` identical calls in a row (default 5). A tripped
+- **Circuit breakers:** `JOSUI_MAX_TOOL_CALLS` per conversation (default 5000)
+  and `JOSUI_MAX_REPEAT` identical calls in a row (default 10). A tripped
   conversation stays stopped.
 - **Audit:** one JSON line per tool call in `/var/log/josui`, kept 120 days.
 - **Prompts off:** with `JOSUI_ANSWER_PERMISSIONS=1`, every permission question
@@ -223,7 +223,7 @@ question answered once: `podman exec -it <service> claude-supervisor attach --rw
 | `JOSUI_MATRIX_HOMESERVER` | unset | The agent's homeserver (`http://<private address>:6167`). Set, it turns on the text session. |
 | `JOSUI_MATRIX_TOKEN_FILE` | `/etc/josui-matrix/token` | The agent account's access token, in a read-only mount. |
 | `JOSUI_MATRIX_ALLOW` | unset | Comma list of the exact Matrix IDs whose messages reach the session. Empty lets nothing through. |
-| `JOSUI_MAX_TOOL_CALLS`, `JOSUI_MAX_REPEAT` | `500`, `5` | Circuit breakers. |
+| `JOSUI_MAX_TOOL_CALLS`, `JOSUI_MAX_REPEAT` | `5000`, `10` | Circuit breakers. |
 | `JOSUI_DEBUG_FILE` | audit dir + `/remote-control.log` | Remote Control's `--debug-file`, emptied at each start. Read it first when a session does not appear. |
 | `JOSUI_MODE` | `server` | `worker` runs one named interactive Claude Code instead of the Remote Control server. Without `JOSUI_MATRIX_HOMESERVER` it is in tmux session `dev` (the seats). With it, it is a supervised worker: `claude-agent run` holds the one conversation, which the Matrix bridge, Remote Control and `claude-supervisor send` all reach, with no `dev` session (Josui Prime). `JOSUI_RC=1` turns Remote Control on for that conversation. |
 | `JOSUI_TMUX` | unset | `1` starts a detached tmux session `dev` holding an interactive Claude Code beside the server. See [Attaching](#attaching). |
