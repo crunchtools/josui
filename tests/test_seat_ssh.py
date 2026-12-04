@@ -2,7 +2,7 @@
 
 Every seat key is root on gloval and exedore. A seat that runs on a CSB desktop
 (Dolza or breetai) is also smccarty on dolza and breetai, whatever it bills to;
-an Exedore seat never is (Scott, 2026-11-30). Root on the desktops stays
+an Exedore seat never is (Scott, 2026-11-30); Prime is on both (2026-12-02). Root on the desktops stays
 Vertex-only (a1769). This tool writes only the files
 it reaches unprivileged -- root on gloval and exedore, smccarty on the two
 desktops -- so these tests cover those. The Vertex root lines on dolza and
@@ -43,7 +43,7 @@ TAGS = {
     "bmax1": "breetai-bmax1",
     "bvertex1": "breetai-bvertex1",
 }
-FROM = {  # (seat host, target) -> from=, as ssh-from.tsv
+FROM = {  # (gateway, target) -> from=: where that gateway's ssh egress arrives from
     ("dolza", "gloval"): "10.44.0.20",
     ("dolza", "exedore"): "10.44.0.20,10.99.0.1",
     ("dolza", "dolza"): "10.44.0.20",
@@ -52,9 +52,10 @@ FROM = {  # (seat host, target) -> from=, as ssh-from.tsv
     ("breetai", "exedore"): "10.44.0.10",
     ("breetai", "dolza"): "10.44.0.10",
     ("breetai", "breetai"): "10.44.0.10",
-    ("exedore", "gloval"): "10.44.0.24",
-    ("exedore", "exedore"): "10.88.0.0/16",
+    ("gloval", "exedore"): "10.44.0.1",
+    ("gloval", "gloval"): "10.44.0.1",
 }
+GATEWAY = {"dolza": "dolza", "breetai": "breetai", "exedore": "gloval"}  # seat host -> gateway
 
 
 class SeatSshTest(unittest.TestCase):
@@ -99,7 +100,7 @@ class SeatSshTest(unittest.TestCase):
 
     def line(self, seat: str, target: str) -> str:
         host = TAGS[seat].split("-")[0]
-        opts = f'from="{FROM[(host, target)]}",restrict,pty{preview(seat, target)}'
+        opts = f'from="{FROM[(GATEWAY[host], target)]}",restrict,pty{preview(seat, target)}'
         return f"{opts} ssh-ed25519 {self.keys[seat]} {TAGS[seat]}"
 
     def test_every_seat_is_root_on_gloval_and_exedore_with_its_own_pin(self) -> None:
@@ -126,20 +127,20 @@ class SeatSshTest(unittest.TestCase):
                 got = [x for x in self.seat_lines(host) if "-josui" not in x]
                 self.assertEqual(got, sorted(self.line(seat, host) for seat in desktop))
                 self.assertNotIn("exedore-max1", self.files[host].read_text())
-        for host in ("gloval", "exedore", "dolza"):
+        for host in ("gloval", "exedore", "dolza", "breetai"):
             with self.subTest(host=host):
                 prime_line = (
                     f'from="{FROM[("dolza", host)]}",no-agent-forwarding,no-X11-forwarding'
                     f" ssh-ed25519 {self.keys['josui']} dolza-josui"
                 )
                 self.assertIn(prime_line, self.seat_lines(host))
-        self.assertNotIn("dolza-josui", self.files["breetai"].read_text())
 
-    def test_a_grant_takes_prime_off_breetai_if_it_is_there(self) -> None:
+    def test_a_prime_regrant_replaces_its_old_line_on_breetai(self) -> None:
         self.files["breetai"].write_text("ssh-ed25519 OLD dolza-josui\nssh-ed25519 SCOTT scott@x\n")
-        self.run_tool("grant")
+        self.run_tool("grant", "josui")
         text = self.files["breetai"].read_text()
-        self.assertNotIn("dolza-josui", text)
+        self.assertNotIn("OLD", text)
+        self.assertEqual(text.count("dolza-josui"), 1)
         self.assertIn("SCOTT", text)
 
     def test_an_exedore_seat_grant_removes_the_line_dolza_should_not_have(self) -> None:

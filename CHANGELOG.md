@@ -26,6 +26,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 - ci.yml's `gate` job gains `id-token: write`, so sdlc's scott-rules check can ask the Ashigaru Desk whether Scott approved a fenced rule change (a2271).
+- `tools/seat-ssh` pins each seat's `from=` to the gateway its ssh now egresses through (Trentina ssh egress), not the seat's own address: Dolza's gateway for dmax, vertex and Prime, Breetai's for bmax and bvertex, gloval's for max1-4. The `exedore:*` pins are gone. Prime's key now also goes on breetai (smccarty), like the desktop seats. The gloval gateway's pin on gloval itself is its WireGuard address, 10.44.0.1; if gloval's sshd sees the gateway container's bridge address instead, the pin refuses (fails closed) until it is set to that one address (a2171).
 - `deploy/dolza/trentina.container`: a copy of Dolza's gateway quadlet, now with a pinned bridge address so the seats' baked `gatehouse.env` survives a gateway restart.
 - Dolza's `crunchtools` network hands out dynamic addresses only from 10.89.0.100-.254, so the gateway's pinned .55 can never go to another container.
 - Dolza's Vertex seats run Gatehouse on their own gateway token (profile `dolza-gatehouse`), mounted as `gatehouse.env` by `deploy/dolza/vertex@.container.d/gatehouse.conf`. Its only route is the guarded egress `/proxy/http/openrouter-gatehouse`; the token alone is not a boundary, the gateway's semantic request guard is. Until Trentina stops L2 flagging Gatehouse's prompts, that route refuses every review.
