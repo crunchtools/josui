@@ -16,7 +16,6 @@ All notable changes to this project are documented here. The format follows
   gloval, exedore and the other desktop are unchanged.
 
 ### Fixed
-- `tools/land-release/josui-land-release` fails fast instead of waiting in silence: REPO may be `name` or `owner/name` (it used to prefix `crunchtools/` unconditionally, so `crunchtools/ashigaru` polled a nonexistent repo for twenty minutes); a gh error that survives two retries, or an empty run status, exits 2 with gh's message; a failed or cancelled run exits 1 at once naming the failed jobs and the `gh run rerun --failed` command; a run still going after 40 polls, no release PR, or a `gh pr checks` error is a failure rather than a fall-through or a merge attempt; a failed release-PR check names the check, a refused merge is reported, VERSION must be a plain X.Y.Z, and the image tag is matched literally. Adds a usage line, argument checks, install notes, and stub-gh tests (a2329).
 - `pyproject.toml` states the released version, so the Ashigaru App can tag the next release.
 - `tools/seat-ssh/seat` reads the host from bash's `$HOSTNAME` instead of `hostname -s`, so it runs where no `hostname` binary is installed (the sdlc 0.18 image), and its tests pin `SEAT_HOST=dolza` so they pass on any host (a1881).
 
@@ -40,6 +39,7 @@ All notable changes to this project are documented here. The format follows
   `~/Downloads`, `~/Documents` or `~/Pictures/Screenshots` opens inside a seat, and a seat can save files it generates there.
 
 ### Removed
+- `tools/land-release/josui-land-release` and its tests: `sdlc release` (crunchtools/sdlc 0.29.0) is the release path now. It finds the release PR by its branch and the Ashigaru App as author rather than a title search, merges pinned to the head that passed, takes the Desk's lease, and waits until `:latest` moves. Prime removes `~/.local/bin/josui-land-release` on Dolza once the first `sdlc release` has landed (a2380).
 - `tools/screenshot-mirror` and its unit and drop-ins: the bindfs view
   replaces the copy.
 
