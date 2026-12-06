@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-06
+
 ### Added
 
 - `seat-ssh grant` lets each desktop seat listen on ten ports of its own desktop's loopback
