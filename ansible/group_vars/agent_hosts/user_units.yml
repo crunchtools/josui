@@ -1,0 +1,19 @@
+# user_units role: agent-stack user units common to every host. Host-specific
+# units, instances and paths live in host_vars/<host>/user_units.yml.
+user_units_dir: .config/systemd/user
+user_units_tpl: "{{ role_path }}/templates"
+
+user_units_shared_files:
+  - {path: "{{ user_units_dir }}/srv-secrets@.service", src: "{{ user_units_tpl }}/srv-secrets@.service.j2"}
+  - {path: "{{ user_units_dir }}/srv-secrets@.service.d/50-wait-openbao.conf", src: "{{ user_units_tpl }}/50-wait-openbao.conf.j2"}
+  - {path: "{{ user_units_dir }}/srv-secrets-writeback@.path", src: "{{ user_units_tpl }}/srv-secrets-writeback@.path.j2"}
+  - {path: "{{ user_units_dir }}/srv-secrets-writeback@.service", src: "{{ user_units_tpl }}/srv-secrets-writeback@.service.j2"}
+  - {path: "{{ user_units_dir }}/openbao-snapshot.service", src: "{{ user_units_tpl }}/openbao-snapshot.service.j2"}
+  - {path: "{{ user_units_dir }}/openbao-snapshot.timer", src: "{{ user_units_tpl }}/openbao-snapshot.timer.j2"}
+  - {path: "{{ user_units_dir }}/mcp-feeds-refresh.service", src: "{{ user_units_tpl }}/mcp-feeds-refresh.service.j2"}
+  - {path: "{{ user_units_dir }}/mcp-feeds-refresh.timer", src: "{{ user_units_tpl }}/mcp-feeds-refresh.timer.j2"}
+  - {path: "{{ user_units_dir }}/trentina-wg-cert-pull.service", src: "{{ user_units_tpl }}/trentina-wg-cert-pull.service.j2"}
+  - {path: "{{ user_units_dir }}/trentina-wg-cert-pull.timer", src: "{{ user_units_tpl }}/trentina-wg-cert-pull.timer.j2"}
+
+# Wants links every host carries.
+user_units_shared_timers: [openbao-snapshot, mcp-feeds-refresh, trentina-wg-cert-pull]

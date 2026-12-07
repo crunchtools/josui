@@ -1,0 +1,9 @@
+[Unit]
+Description=Josui Prime pulls its open Metsuke report runs ({{ host_label }})
+After=josui.service mcp-metsuke.service
+Requires=josui.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash %h/{{ services_dir }}/josui/config/metsuke-pull.sh
+TimeoutStartSec=4h

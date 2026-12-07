@@ -1,0 +1,21 @@
+host_label: dolza
+services_dir: Projects/dolza-services
+
+# srv-secrets@ instances wanted by default.target; every other instance is
+# pulled in by Requires=/Wants= in the quadlets.
+user_units_secrets_instances: [ashigaru-dmax1, ashigaru-dmax2, ashigaru-dmax3, ashigaru-dmax4,
+  ashigaru-vertex1, ashigaru-vertex2, ashigaru-vertex3, ashigaru-vertex4,
+  gatehouse-vertex, gatehouse]
+user_units_writeback_instances: []
+user_units_host_timers: [openbao-audit-rotate, mcp-memory-work-backup, skills-sync-push, josui-metsuke-pull]
+user_units_host_default_wants: []
+user_units_host_files:
+  - {path: "{{ user_units_dir }}/openbao-audit-rotate.service", src: "{{ user_units_tpl }}/openbao-audit-rotate.service.j2"}
+  - {path: "{{ user_units_dir }}/openbao-audit-rotate.timer", src: "{{ user_units_tpl }}/openbao-audit-rotate.timer.j2"}
+  - {path: "{{ user_units_dir }}/mcp-memory-work-backup.service", src: "{{ user_units_tpl }}/mcp-memory-work-backup.service.j2"}
+  - {path: "{{ user_units_dir }}/mcp-memory-work-backup.timer", src: "{{ user_units_tpl }}/mcp-memory-work-backup.timer.j2"}
+  - {path: "{{ user_units_dir }}/skills-sync-push.service", src: "{{ user_units_tpl }}/skills-sync-push.service.j2"}
+  - {path: "{{ user_units_dir }}/skills-sync-push.timer", src: "{{ user_units_tpl }}/skills-sync-push.timer.j2"}
+  - {path: "{{ user_units_dir }}/josui-metsuke-pull.service", src: "{{ user_units_tpl }}/josui-metsuke-pull.service.j2"}
+  - {path: "{{ user_units_dir }}/josui-metsuke-pull.timer", src: "{{ user_units_tpl }}/josui-metsuke-pull.timer.j2"}
+user_units_absent: []

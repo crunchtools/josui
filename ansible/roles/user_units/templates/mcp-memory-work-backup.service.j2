@@ -1,0 +1,6 @@
+[Unit]
+Description=Nightly backup of the Red Hat work memory store (RT#1655)
+
+[Service]
+Type=oneshot
+ExecStart=%h/{{ services_dir }}/mcp-memory-work/bin/mcp-memory-work-backup

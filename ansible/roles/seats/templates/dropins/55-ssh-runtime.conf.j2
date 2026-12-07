@@ -1,0 +1,5 @@
+# The ssh key goes to a tmpfs (constitution 3.0.0), and /tmp is on disk since
+# 2026-11-28, so the entrypoint refused it and seats had no ssh. /run/agents
+# is this container's own tmpfs.
+[Container]
+Environment=JOSUI_SSH_RUNTIME=/run/agents/ssh

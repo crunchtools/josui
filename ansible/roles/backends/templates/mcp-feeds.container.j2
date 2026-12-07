@@ -1,0 +1,29 @@
+[Unit]
+# Secrets come from {{ inventory_hostname }}'s OpenBao via the runtime dir (RT#1604), not from
+# a plaintext file in {{ svc_root_comment }}. Requires= on the ONESHOT is right: no secrets,
+# no start. Never Requires= on openbao itself.
+Requires=srv-secrets@mcp-feeds.service
+After=srv-secrets@mcp-feeds.service
+Description=mcp-feeds ({{ inventory_hostname }} local — Red Hat enclave, RSS cache)
+Wants=network-online.target
+After=network-online.target
+
+[Container]
+Image={{ images.mcp_feed_reader }}
+ContainerName=mcp-feeds
+Network=crunchtools
+PublishPort=127.0.0.1:8018:8018
+EnvironmentFile=%t/srv-secrets/mcp-feeds/mcp-feeds.env
+Volume={{ svc_root }}/mcp-feeds/data:/data:Z
+UserNS=keep-id:uid=65532,gid=65532
+PodmanArgs=--memory=512m --memory-swap=512m
+Tmpfs=/tmp:rw,nosuid,size=128m
+Exec=--transport streamable-http --host 0.0.0.0 --port 8018
+
+[Service]
+Restart=always
+RestartSec=10
+TimeoutStartSec=180
+
+[Install]
+WantedBy=default.target

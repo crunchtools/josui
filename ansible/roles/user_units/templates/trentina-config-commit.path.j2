@@ -1,0 +1,19 @@
+# Commit profiles.yaml whenever the gateway writes it (#633). breetai's copy of
+# contrib/quadlet/trentina-config-commit.path from crunchtools/trentina: this
+# host's path, a user unit because the gateway runs rootless, and no push
+# because the repository is local only.
+
+[Unit]
+Description=Commit Trentina config changes to git
+Documentation=https://github.com/crunchtools/trentina/blob/main/docs/operator.md
+
+[Path]
+PathChanged=%h/srv/trentina/live/profiles.yaml
+# Twenty, not five: systemd watches the containing directory and one write
+# touches it three times (candidate, staging file, atomic replace). Exceeding
+# the limit fails the path unit rather than pacing it.
+TriggerLimitIntervalSec=30s
+TriggerLimitBurst=20
+
+[Install]
+WantedBy=default.target

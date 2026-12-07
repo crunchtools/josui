@@ -1,0 +1,8 @@
+[Unit]
+Description=Nightly raft snapshot of {{ host_label }}'s OpenBao (RT#1604)
+After=openbao.service
+Wants=openbao.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/bash %h/{{ services_dir }}/openbao/config/openbao-snapshot

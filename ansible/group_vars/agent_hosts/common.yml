@@ -1,0 +1,7 @@
+# Shared by every agent host.
+ansible_env_home: /home/smccarty
+# Units never restarted by a run; they pick up their new files on the next
+# operator restart. Restarting them drops live seat sessions or every MCP client.
+hold_restart:
+  - trentina.service
+  - openbao.service

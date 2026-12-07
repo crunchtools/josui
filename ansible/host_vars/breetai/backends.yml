@@ -1,0 +1,14 @@
+backend_units_host: []
+svc_root: "%h/srv"
+svc_root_abs: "{{ ansible_env_home }}/srv"
+svc_root_comment: "~/srv"
+# mcp-gitlab-redhat's CA bundle lives under Projects/breetai-services on this host only.
+svc_root_gitlab_redhat: "%h/Projects/breetai-services"
+openbao_rt: "RT#1604"
+trentina_ip_item: a868
+trentina_kek_item: a944
+trentina_kek_fp: ff43dfb5
+# breetai's trentina reads the spoke's memory-work key from /run/secrets; Dolza's does not.
+trentina_memory_work_key_file: true
+memory_work_role: spoke
+memory_work_start_timeout: 900

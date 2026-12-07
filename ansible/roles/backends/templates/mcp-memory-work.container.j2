@@ -1,0 +1,82 @@
+[Unit]
+{% if memory_work_role == 'hub' %}
+# Red Hat WORK memory store (RT#1655). The personal store stays on gloval;
+# this one holds what must never leave the enclave. Secrets come from OpenBao
+# via the runtime dir; Requires= on the ONESHOT, never on openbao itself.
+{% else %}
+# Red Hat WORK memory store, {{ inventory_hostname }} SPOKE (RT#1655). The hub is Dolza's
+# mcp-memory-work on {{ private.memory_hub_addr }} over WireGuard; this copy pulls and pushes
+# every 15 minutes and bootstraps the whole corpus from the hub's baseline on
+# its first cycle. Secrets come from {{ inventory_hostname }}'s OpenBao via the runtime dir;
+# Requires= on the ONESHOT, never on openbao itself.
+{% endif %}
+Requires=srv-secrets@mcp-memory-work.service
+After=srv-secrets@mcp-memory-work.service
+Description=mcp-memory-work ({{ inventory_hostname }} {{ 'local' if memory_work_role == 'hub' else 'spoke' }} — Red Hat work memory store)
+Wants=network-online.target
+After=network-online.target
+
+[Container]
+{% if memory_work_role == 'hub' %}
+# Pinned by DIGEST: this repo publishes only :latest and :main, so there is no
+# version tag to pin to. This digest is 1.2.1.
+{% else %}
+# Same digest as the hub (1.2.1). Hub and spoke must speak the same sync schema.
+{% endif %}
+Image={{ images.memory }}
+ContainerName=mcp-memory-work
+Network=crunchtools
+{% if memory_work_role == 'hub' %}
+# Published on the WireGuard address only (RT#1655): breetai's spoke pulls and
+# pushes over wg0, which is Dolza's trusted zone. Trentina still reaches it on
+# the crunchtools network. Nothing listens on the LAN or loopback.
+PublishPort={{ private.wg_ip }}:8020:8020
+{% else %}
+# Loopback only, for local checks; Trentina reaches it on the crunchtools network.
+PublishPort=127.0.0.1:8020:8020
+# MCP_API_KEY (this server's own auth) and MCP_SYNC_PEER_API_KEY (the hub's key).
+{% endif %}
+EnvironmentFile=%t/srv-secrets/mcp-memory-work/mcp-memory.env
+Environment=MCP_MEMORY_STORAGE_BACKEND=sqlite_vec
+Environment=MCP_MEMORY_SQLITE_PATH=/app/sqlite_db/sqlite_vec.db
+# --http is REQUIRED for peer sync: the /api/sync/* control plane and the
+# delta-sync scheduler live in the FastAPI app, which cli/main.py starts only
+# under --http. --http binds MCP_HTTP_HOST/PORT and IGNORES --sse-host/--sse-port,
+# so both are set explicitly here or it would bind 127.0.0.1:8000.
+Environment=MCP_HTTP_HOST=0.0.0.0
+Environment=MCP_HTTP_PORT=8020
+# Defaults to TRUE upstream. A work-memory store must not advertise itself.
+Environment=MCP_MDNS_ENABLED=false
+# Delta-sync event log (RT#1655). Off upstream by default, and with it off no
+# write is recorded, so nothing ever reaches the spoke after its baseline.
+Environment=MCP_SYNC_EVENTLOG=on
+Environment=MCP_AGENT_ID={{ inventory_hostname }}
+{% if memory_work_role == 'hub' %}
+# No MCP_SYNC_PUSH_ALLOWED_AGENTS: an allow-list of `breetai` refused the spoke's
+# push-back of the hub's own baseline events (their agent_id is the hub's, not
+# breetai's) with 403. Push already needs this hub's API key, which only the
+# spoke holds, so the allow-list added nothing but the failure.
+# No MCP_SYNC_PEERS/MCP_SYNC_PEER_URL/MCP_SYNC_SCHEDULE: this is the sync HUB
+# (ADR-0027, passive pivot). Only the spoke (breetai) initiates.
+{% else %}
+Environment=MCP_SYNC_PEERS=dolza
+Environment=MCP_SYNC_PEER_URL=http://{{ private.memory_hub_addr }}
+Environment=MCP_SYNC_SCHEDULE=15m
+{% endif %}
+Volume={{ svc_root }}/mcp-memory-work/data:/app/sqlite_db:Z
+UserNS=keep-id:uid=65532,gid=65532
+# NO Tmpfs=/tmp here, deliberately. This image installs its Python packages
+# to /tmp/.local (1.07 GB); crun copies an existing directory up into a new
+# tmpfs, so the house 256m /tmp overflows with "No space left on device" at
+# container create, and a tmpfs big enough just moves 1 GB into RAM.
+# Replaces the image CMD, which is --sse. Host and port come from the env above.
+Exec=--http
+
+[Service]
+Restart=always
+RestartSec=10
+# First start downloads the ONNX embedding model into the image-layer BASE_DIR.
+TimeoutStartSec={{ memory_work_start_timeout }}
+
+[Install]
+WantedBy=default.target

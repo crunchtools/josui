@@ -1,0 +1,75 @@
+# Dolza seats: dmax1-4 and vertex1-4, each in its own container (a1711), started
+# on demand by Josui Prime and the Ashigaru Desk, not at boot.
+seat_host: dolza
+seat_host_title: Dolza
+seat_services: dolza-services
+seat_work_max: dolza-max
+seat_work_vertex: dolza-vertex
+seat_max_prefix: dmax
+seat_vertex_prefix: vertex
+seat_max_count: 4
+seat_vertex_count: 4
+seat_max_ip_base: "10.89.0.6"
+seat_vertex_ip_base: "10.89.0.4"
+seat_max_ip_range: "10.89.0.61-64"
+seat_vertex_ip_range: "10.89.0.41-44"
+seat_has_prime: true
+seat_skills_dir: "%h/Projects/dolza-services/josui/data/josui-skills"
+seat_hooks_src: "%h/Projects/dolza-services/agents/developer-identity/40-claude-seat.a2118.json"
+seat_hooks_opts: ":ro"
+seat_secret_dep: Requires
+seat_secrets_tmpfs: false
+seat_tmp: disk
+seat_max_gloval_git: true
+# Boot-time instance symlinks: none. Seats are started by Prime / the Desk.
+seat_instance_links: false
+# Masked user units left from the agents-pod days (symlinks to /dev/null).
+seat_masked_units:
+  - dmax@agents-pod.service
+  - vertex@agents-pod.service
+seat_max_unit: |
+  Requires=srv-secrets@ssh-dmax%i.service
+  After=srv-secrets@ssh-dmax%i.service
+  # Dolza (Max) worker %i in the agents pod (2026-11-14 decision). Crunchtools
+  # work on Scott's Max subscription (logged in once per container: a credential
+  # cannot be shared). Reached by Josui Prime as a local peer, by Scott over
+  # Remote Control, and with: podman exec -it dmax%i tmux attach -t dev
+  # Its gateway token (Trentina profile `developer`) comes from OpenBao
+  # (kv dolza/dmax/dmax.env) through the srv-secrets@dmax oneshot.
+  Requires=srv-secrets@dmax.service
+  After=srv-secrets@dmax.service josui.service
+  Description=Dolza (Max) worker %i (agents pod)
+seat_vertex_unit: |
+  Requires=srv-secrets@ssh-vertex%i.service
+  After=srv-secrets@ssh-vertex%i.service
+  # Vertex worker %i in the agents pod (2026-11-14 decision). Red Hat work on
+  # the Vertex AI project, reached by Josui Prime as a local peer and by Scott
+  # with: podman exec -it vertex%i tmux attach -t dev
+  # Its gateway token (Trentina profile `developer`) comes from OpenBao
+  # (kv dolza/vertex/vertex.env) through the srv-secrets@vertex oneshot.
+  # Requires= on the oneshot: no secrets, no start.
+  Requires=srv-secrets@vertex.service
+  After=srv-secrets@vertex.service josui.service
+  Description=Vertex worker %i (agents pod)
+seat_max_gatehouse_volume: |
+  Volume=%h/Projects/dolza-services/agents/gatehouse-dmax.env:/etc/josui/mcp-env/gatehouse.env:ro
+seat_max_service_pre: ""
+seat_vertex_env_comment: |
+  # Its own env file, never Prime's: Prime's carries the operator token.
+seat_vertex_gatehouse: |
+  # Gatehouse's own gateway token for the pre-push review (a813), never the
+  # seat's. Profile dolza-gatehouse reaches only /proxy/llm/openrouter-gatehouse:
+  # no tools, no git, no other model route. The seat's dolza-vertex token no
+  # longer reaches that route at all, so whatever else a Vertex seat holds, the
+  # only way to OpenRouter is a Gatehouse review made with this token.
+  #
+  # OpenBao kv dolza/gatehouse-vertex/gatehouse.env, delivered to tmpfs by
+  # srv-secrets@gatehouse-vertex. A gatehouse.env under $JOSUI_CONFIG_DIR/mcp-env
+  # wins over the one developer-entrypoint would write from the seat token. The
+  # mountpoint is developer-identity/mcp-env, an empty directory on the host.
+  [Unit]
+  Wants=srv-secrets@gatehouse-vertex.service
+  After=srv-secrets@gatehouse-vertex.service
+
+  [Container]
+  Volume=%t/srv-secrets/gatehouse-vertex/gatehouse.env:/etc/josui/mcp-env/gatehouse.env:ro

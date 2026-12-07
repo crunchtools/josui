@@ -1,0 +1,71 @@
+# Breetai seats: bmax1-2 and bvertex1-2 (unit vertex@N), each in its own
+# container, started at boot through the quadlet instance symlinks.
+seat_host: breetai
+seat_host_title: Breetai
+seat_services: breetai-services
+seat_work_max: breetai-max
+seat_work_vertex: breetai-vertex
+seat_max_prefix: bmax
+seat_vertex_prefix: bvertex
+seat_max_count: 2
+seat_vertex_count: 2
+seat_max_ip_base: "10.89.0.6"
+seat_vertex_ip_base: "10.89.0.4"
+seat_max_ip_range: "10.89.0.61-2"
+seat_vertex_ip_range: "10.89.0.41-2"
+seat_has_prime: false
+seat_skills_dir: "%h/Projects/josui-skills"
+seat_hooks_src: "%h/.config/claude-seat/40-claude-seat.a2118.json"
+seat_hooks_opts: ":ro,Z"
+seat_secret_dep: Wants
+seat_secrets_tmpfs: true
+# tmpfs until each seat has a data/tmp directory (drift, see report).
+seat_tmp: tmpfs
+seat_max_gloval_git: false
+seat_instance_links: true
+seat_masked_units: []
+seat_max_unit: |
+  # Breetai (Max) worker %i (a1057, 2026-11-27): Crunchtools work on Scott's Max
+  # subscription, the breetai mirror of Dolza's dmax@. Reached by Scott with m%i
+  # (seat-ssh), or podman exec -it bmax%i tmux -L claude-agent attach -t claude-agent.
+  # Its gateway token (Trentina profile breetai-bmax, token name breetai-bmax-4)
+  # comes from OpenBao (kv breetai/bmax/bmax.env) through srv-secrets@bmax; its ssh
+  # key from kv breetai/ssh-bmax%i. Fence, address and name: bmax@.container.d.
+  # Wants=, not Requires=: re-saving a secret must not restart the seat.
+  Wants=srv-secrets@ssh-bmax%i.service srv-secrets@bmax.service srv-secrets@gatehouse.service
+  After=srv-secrets@ssh-bmax%i.service srv-secrets@bmax.service srv-secrets@gatehouse.service
+  Description=Breetai (Max) worker %i
+seat_vertex_unit: |
+  # Vertex worker %i in the agents pod (mirror of Dolza, 2026-11-20). Red Hat
+  # work on the Vertex AI project, reached by Scott with: v%i (seat-ssh), or
+  #   podman exec -it vertex%i tmux -L claude-agent attach -t claude-agent
+  # Its gateway token (Trentina profile `breetai-vertex`) comes from OpenBao
+  # (kv breetai/vertex/vertex.env) through the srv-secrets@vertex oneshot.
+  Requires=srv-secrets@ssh-vertex%i.service
+  After=srv-secrets@ssh-vertex%i.service
+  Requires=srv-secrets@vertex.service
+  After=srv-secrets@vertex.service
+  Description=Vertex worker %i (agents pod)
+seat_max_gatehouse_volume: |
+  # Gatehouse to OpenRouter through the egress router on the breetai-max key
+  # (kv breetai/gatehouse, BREETAI_MAX_OPENROUTER_API_KEY), built at start.
+  Volume=%t/gatehouse-bmax.env:/etc/josui/mcp-env/gatehouse.env:ro
+seat_max_service_pre: |
+  ExecStartPre=/usr/bin/mkdir -p %h/Projects/breetai-services/bmax%i/data/state/.claude %h/Projects/breetai-services/bmax%i/data/containers %h/Projects/breetai-services/bmax%i/data/audit %h/Projects/breetai-max%i
+  ExecStartPre=/bin/sh -c 'umask 077; k=$(sed -n "s/^BREETAI_MAX_OPENROUTER_API_KEY=//p" %t/srv-secrets/gatehouse/gatehouse.env) && [ -n "$k" ] && printf "%%s\\n" "GATEHOUSE_LLM_BASE_URL=https://openrouter.ai/api/v1" "OPENROUTER_API_KEY=$k" > %t/gatehouse-bmax.env'
+seat_vertex_env_comment: |
+  # Its own env file, carrying the breetai-vertex gateway token.
+seat_vertex_gatehouse: |
+  # Gatehouse, the pre-push reviewer, straight to OpenRouter through the seat's
+  # egress router (HTTPS_PROXY, 60-seat-fence.conf), not the judged LLM proxy
+  # (Scott, 2026-11-27). OpenBao kv breetai/gatehouse/gatehouse.env, delivered to
+  # tmpfs by srv-secrets@gatehouse: GATEHOUSE_LLM_BASE_URL and the key. A
+  # gatehouse.env under $JOSUI_CONFIG_DIR/mcp-env wins over the one
+  # developer-entrypoint would write. No :Z: the seats run label=disable and
+  # share this one file.
+  [Unit]
+  Wants=srv-secrets@gatehouse.service
+  After=srv-secrets@gatehouse.service
+
+  [Container]
+  Volume=%t/srv-secrets/gatehouse/gatehouse.env:/etc/josui/mcp-env/gatehouse.env:ro

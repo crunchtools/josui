@@ -1,0 +1,66 @@
+[Unit]
+{{ seat_vertex_unit | trim }}
+
+[Container]
+Image={{ seat_base_image }}
+ContainerName={{ seat_vertex_prefix }}%i
+Pod=agents.pod
+ReadOnly=true
+{% if seat_tmp == 'disk' %}
+# /tmp on disk, not tmpfs: a tmpfs counts against the 4g memory cap (Scott 2026-11-28)
+Volume=%h/Projects/{{ seat_services }}/vertex%i/data/tmp:/tmp
+{% else %}
+Tmpfs=/tmp:rw,nosuid,size=2g
+{% endif %}
+# Nested podman, as measured for the developer seats (developer README).
+DropCapability=all
+AddCapability=setuid setgid sys_chroot chown setfcap
+SecurityLabelDisable=true
+Unmask=/proc/*
+AddDevice=/dev/fuse
+AddDevice=/dev/net/tun
+{{ seat_vertex_env_comment | trim }}
+EnvironmentFile=%t/srv-secrets/vertex/vertex.env
+Environment=CLAUDE_SUPERVISOR_MAX_TOOL_CALLS={{ seat_supervisor_max_tool_calls }}
+Environment=CLAUDE_SUPERVISOR_MAX_REPEAT={{ seat_supervisor_max_repeat }}
+# python-sdlc sizes its gate from the host (24 threads -> -n 12, --memory 8g),
+# not this 4g seat; twelve ~350MB pytest workers OOM-kill the seat.
+Environment=SDLC_CPUS=2
+Environment=SDLC_MEMORY=3g
+Environment=JOSUI_ANSWER_PERMISSIONS=1
+Environment=JOSUI_MODE=worker
+Environment="JOSUI_NAME={{ seat_host_title }} %i - Vertex"
+Environment=JOSUI_WORKDIR=/home/podman/work
+Environment=JOSUI_PERMISSION_MODE=bypassPermissions
+Environment=XDG_RUNTIME_DIR=/run/agents
+Environment=CLAUDE_CODE_USE_VERTEX=1
+Environment=CLOUD_ML_REGION=global
+Environment=ANTHROPIC_VERTEX_PROJECT_ID=itpc-ca-1565c202d4
+Environment=GOOGLE_APPLICATION_CREDENTIALS=/etc/gcloud/adc.json
+Volume=%h/.config/gcloud/application_default_credentials.json:/etc/gcloud/adc.json:ro
+Volume=%h/Projects/{{ seat_services }}/agents/developer-identity:/etc/josui:ro
+Volume={{ seat_skills_dir }}:/var/lib/josui/josui-skills:ro
+Volume=%h/Projects/{{ seat_services }}/vertex%i/data/state:/home/podman
+Volume=%h/Projects/{{ seat_services }}/vertex%i/data/containers:/home/podman/.local/share/containers
+Volume=%h/Projects/{{ seat_services }}/vertex%i/data/audit:/var/log/josui
+# The work tree lives under ~/Projects so it is backed up with the rest.
+Volume=%h/Projects/{{ seat_work_vertex }}%i:/home/podman/work
+Volume=%h/Projects/{{ seat_services }}/agents/sessions:/home/podman/.claude/sessions
+Tmpfs=/run/agents:rw,nosuid,mode=1777
+Volume=%h/Projects/{{ seat_services }}/agents/run/cc-socks:/run/agents/cc-socks
+Volume=%h/Projects/{{ seat_services }}/agents/machine-id:/etc/machine-id:ro
+PodmanArgs=--memory=4g --memory-swap=4g
+# Its own ssh key (OpenBao kv {{ seat_host }}/ssh-vertex%i) and the shared ssh config and
+# known_hosts; the entrypoint copies them to tmpfs (constitution 3.0.0).
+Environment=JOSUI_SSH_DIR=/etc/josui-ssh
+Volume=%t/srv-secrets/ssh-vertex%i/id_ed25519:/etc/josui-ssh/id_ed25519:ro
+Volume=%h/Projects/{{ seat_services }}/agents-ssh/config:/etc/josui-ssh/config:ro
+Volume=%h/Projects/{{ seat_services }}/agents-ssh/known_hosts:/etc/josui-ssh/known_hosts:ro
+
+[Service]
+Restart=always
+RestartSec=30
+TimeoutStartSec=180
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,44 @@
+{% if seat_has_prime %}
+# One container per seat (a1711): {{ item.container }}%i leaves Prime's agents pod and joins
+# no pod at all. It gets its own PID namespace, netns, loopback and address,
+# so no other seat, of its class or the other, and not Prime, can read its
+# processes, environment or files through /proc, nor it theirs. A bare Pod=
+# clears the unit's Pod=agents.pod (checked with quadlet -dryrun).
+#
+# Still shared with Prime and every seat, deliberately: uid 1000 (keep-id)
+# and the registry and socket mounts in {{ item.unit }}.container, which is all Claude
+# Code's peer messaging needs.
+{% else %}
+# One container per seat (a1753): {{ item.container }}%i leaves the agents pod and joins
+# no pod at all. It gets its own PID namespace, netns, loopback and address,
+# so no other seat can read its processes, environment or files through
+# /proc, nor it theirs. A bare Pod= clears the unit's Pod=agents.pod (checked
+# with quadlet -dryrun). There is no Prime on {{ seat_host }}: nothing here is shared
+# with one.
+#
+# Still shared by every seat, deliberately: uid 1000 (keep-id) and the
+# registry and socket mounts in {{ item.unit }}.container, which is all Claude
+# Code's peer messaging needs.
+{% endif %}
+[Container]
+Pod=
+# Its own address, one per seat ({{ item.ip_range }}): the gateway grant and nft see
+# the seat. Below .74, which podman's IPAM never hands out again (README).
+Network=crunchtools:ip={{ item.ip_base }}%i
+UserNS=keep-id:uid=1000,gid=1000
+# Which seat of its class this is. seat-fence-hook seeds the seat's PID
+# namespace from it before its process runs (bases spaced evenly across
+# pid_max: {% if seat_has_prime %}Prime slot 0 from 1, {% endif %}{{ seat_max_prefix }}N slot N, {{ seat_vertex_prefix }}N slot 4+N, each
+# pid_max/9 wide), so bare-pid registry names don't
+# collide with {% if seat_has_prime %}Prime's or {% endif %}another seat's. No index, no start.
+Annotation=io.crunchtools.seat-index=%i
+
+[Service]
+# The hook (timeout 150 s, the load's worst case 80 s inside it), then the
+# ExecStartPost --verify.
+TimeoutStartSec=240
+ExecStartPre=/usr/bin/mkdir -p %h/Projects/{{ seat_services }}/agents/sessions %h/Projects/{{ seat_services }}/agents/run/cc-socks
+# Its own registry GC domain. Housekeeping: "-", a failure never keeps the
+# seat down.
+ExecStartPre=-%h/.local/libexec/agents-registry-gc {{ item.container }}%i pre
+ExecStartPost=-%h/.local/libexec/agents-registry-gc {{ item.container }}%i post

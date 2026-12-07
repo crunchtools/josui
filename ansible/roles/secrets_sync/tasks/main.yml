@@ -1,0 +1,34 @@
+# Keep the shared backend credentials identical: Dolza's OpenBao is the
+# reference, Breetai's kv is set to match. Values never reach logs: drift is
+# found by sha256[:12] fingerprints computed on each host, and a value moves
+# (as a registered no_log var) only when a real difference is being applied.
+# Auth: each host's own ~/.config/openbao/tools.env + AppRole (host role reads,
+# operator role writes), the same path srv-secrets uses. No bao CLI needed.
+# Include the role for every host; it acts only on the non-reference host. The
+# Dolza read is delegated and run_once, so it carries no inventory_hostname
+# guard (run_once would pick Dolza first and skip it).
+- name: Dolza fingerprints of the shared secrets
+  ansible.builtin.script:
+    cmd: bao_fp.sh {{ shared_secrets | map(attribute='path') | join(' ') }}
+    executable: /bin/bash
+  delegate_to: dolza
+  run_once: true
+  check_mode: false
+  changed_when: false
+  register: secret_fp_ref
+
+- name: Target fingerprints of the shared secrets
+  ansible.builtin.script:
+    cmd: bao_fp.sh {{ shared_secrets | map(attribute='path') | join(' ') }}
+    executable: /bin/bash
+  check_mode: false
+  changed_when: false
+  register: secret_fp_tgt
+  when: inventory_hostname != 'dolza'
+
+- name: Compare and apply each shared secret
+  ansible.builtin.include_tasks: sync_one.yml
+  loop: "{{ shared_secrets }}"
+  loop_control:
+    label: "{{ item.path }}"
+  when: inventory_hostname != 'dolza'

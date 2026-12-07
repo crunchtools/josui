@@ -1,0 +1,9 @@
+[Unit]
+Description=Poll Metsuke for Josui-owned report runs every 3 minutes ({{ host_label }})
+
+[Timer]
+OnBootSec=5min
+OnUnitInactiveSec=3min
+
+[Install]
+WantedBy=timers.target

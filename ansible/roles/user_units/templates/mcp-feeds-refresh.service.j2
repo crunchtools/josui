@@ -1,0 +1,9 @@
+[Unit]
+Description=Crawl RSS/Atom feeds into the {{ host_label }} mcp-feeds cache
+After=mcp-feeds.service
+Requires=mcp-feeds.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/podman exec mcp-feeds python -m mcp_feed_reader_crunchtools --fetch
+TimeoutStartSec=900

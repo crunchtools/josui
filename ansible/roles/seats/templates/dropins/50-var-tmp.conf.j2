@@ -1,0 +1,3 @@
+[Container]
+# Cap /var/tmp: orphaned buildah dirs there count against the seat memory cgroup (OOM 2026-11-17).
+Tmpfs=/var/tmp:rw,nosuid,size=1g

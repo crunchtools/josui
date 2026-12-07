@@ -1,0 +1,5 @@
+{{ item.gitlab_comment | trim }}
+[Container]
+{% for ip in private.gitlab_addrs %}
+AddHost={{ private.gitlab_host }}:{{ ip }}
+{% endfor %}

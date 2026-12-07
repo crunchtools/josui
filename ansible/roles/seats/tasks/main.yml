@@ -1,0 +1,82 @@
+# Rootless seat quadlets: the max and vertex templates, their drop-ins and the
+# per-host instance wiring. The seat network fence (60-seat-fence.conf) is NOT
+# managed here: it is installed by the seat-fence tooling and left alone.
+#
+# Seat instances are never restarted by a run (a restart ends a live session):
+# they go on hold_restart, and pick up new files on their next operator restart.
+- name: Seat instance units
+  ansible.builtin.set_fact:
+    seat_units: >-
+      {{ (range(1, seat_max_count | int + 1) | map('regex_replace', '^(.*)$', seat_max_prefix ~ '@\1.service') | list)
+         + (range(1, seat_vertex_count | int + 1) | map('regex_replace', '^(.*)$', 'vertex@\1.service') | list) }}
+
+- name: Hold seat restarts
+  ansible.builtin.set_fact:
+    hold_restart: "{{ hold_restart + seat_units }}"
+
+- name: Describe the seat classes
+  ansible.builtin.set_fact:
+    seat_classes:
+      - name: max
+        unit: "{{ seat_max_prefix }}@"
+        base_src: max.container.j2
+        container: "{{ seat_max_prefix }}"
+        ashigaru: "{{ seat_max_prefix }}"
+        ip_base: "{{ seat_max_ip_base }}"
+        ip_range: "{{ seat_max_ip_range }}"
+        gitlab_comment: "{{ seat_gitlab_comment.max }}"
+        dropins: [50-var-tmp, 55-ssh-runtime, 70-own-container, 80-gitlab-hosts, 90-seat-image,
+                  95-a2118-seat-hooks, ashigaru, pcloud, statusline]
+      - name: vertex
+        unit: "vertex@"
+        base_src: vertex.container.j2
+        container: "{{ seat_vertex_prefix }}"
+        ashigaru: "{{ seat_vertex_prefix }}"
+        ip_base: "{{ seat_vertex_ip_base }}"
+        ip_range: "{{ seat_vertex_ip_range }}"
+        gitlab_comment: "{{ seat_gitlab_comment.vertex }}"
+        dropins: [50-git-proxy, 50-var-tmp, 55-ssh-runtime, 60-opus-default, 70-own-container,
+                  80-gitlab-hosts, 90-seat-image, 95-a2118-seat-hooks, ashigaru, gatehouse,
+                  pcloud, statusline]
+
+- name: Render seat quadlets and drop-ins
+  ansible.builtin.include_tasks: ../../common/tasks/render.yml
+  vars:
+    render_files: >-
+      {%- set out = [] -%}
+      {%- for c in seat_classes -%}
+      {%- set restart = seat_units | select('match', '^' ~ c.unit) | list -%}
+      {%- set _ = out.append({'path': '.config/containers/systemd/' ~ c.unit ~ '.container',
+                              'src': c.base_src, 'restart': restart}) -%}
+      {%- for d in c.dropins -%}
+      {%- set _ = out.append(c | combine({'path': '.config/containers/systemd/' ~ c.unit ~ '.container.d/' ~ d ~ '.conf',
+                                          'src': 'dropins/' ~ d ~ '.conf.j2', 'restart': restart})) -%}
+      {%- endfor -%}
+      {%- endfor -%}
+      {{ out }}
+
+- name: Seat instance symlinks (boot-time start)
+  ansible.builtin.file:
+    src: "{{ item.0.unit }}.container"
+    dest: "{{ ansible_env_home }}/.config/containers/systemd/{{ item.0.unit }}{{ item.1 }}.container"
+    state: link
+  loop: >-
+    {{ (seat_classes[0:1] | product(range(1, seat_max_count | int + 1)) | list)
+       + (seat_classes[1:2] | product(range(1, seat_vertex_count | int + 1)) | list) }}
+  loop_control:
+    label: "{{ item.0.unit }}{{ item.1 }}.container"
+  when: seat_instance_links | bool
+  register: seat_links
+
+- name: Reload the user manager after new instance links
+  ansible.builtin.systemd_service:
+    scope: user
+    daemon_reload: true
+  when: seat_links is changed and not ansible_check_mode
+
+- name: Masked agents-pod units
+  ansible.builtin.file:
+    src: /dev/null
+    dest: "{{ ansible_env_home }}/.config/systemd/user/{{ item }}"
+    state: link
+  loop: "{{ seat_masked_units }}"

@@ -1,0 +1,14 @@
+# Every image the stack runs, pinned by digest to what Dolza (the reference) runs.
+# Image= in a template is `{{ images.<key> }}`. Bump a digest here and nowhere else.
+images:
+  trentina: quay.io/crunchtools/trentina@sha256:4dffc9778460fe71aa98f73181e25cc22625aaaecfcb4654b32833fdcdfe388d
+  trentina_wg: quay.io/crunchtools/proxy@sha256:b431716efe98a2917fffd64c4f73d228046c87973f9dc49a87626c2daa2d5ca8
+  openbao: quay.io/crunchtools/openbao@sha256:e4f8db545e11dde2476a2369ca86e7b3925d78469b687832a8e878176e3b2a18
+  mcp_atlassian: quay.io/crunchtools/mcp-atlassian@sha256:406fbba5e72133f394db7fa67af0173b9a1fc216ed869fa8b0fdbfa1dea36955
+  mcp_feed_reader: quay.io/crunchtools/mcp-feed-reader@sha256:ce4f231616467ade07452a294ff8618fe04a09924a91094216e0bc15a6669dc7
+  mcp_gitlab: quay.io/crunchtools/mcp-gitlab@sha256:deb6790fbe08c24262c306481779a8ce934f68b5e9fefe67a15b8f3c66bb57d2
+  mcp_slack: quay.io/crunchtools/mcp-slack@sha256:cdd99d3d1f311f5048c8ed656854a3cc2653629c050dd330cf7d5b63da2f7f55
+  mcp_workboard: quay.io/crunchtools/mcp-workboard@sha256:b8678514b03d5d68ddd1fac52f3cdf4003d753aa4e9138136d8f6bc7bb4bfd1d
+  memory: quay.io/crunchtools/memory@sha256:e0d0cbc7bc398862c257174f170c987bd542695bfe12afda852ee468f0cbe407
+  mcp_metsuke: quay.io/crunchtools/mcp-metsuke@sha256:78ff5b47e5ec359111def59dd9c590fd4c59bb2d8fc688c3d5c73fe7c6e13cbe
+  whisper: ghcr.io/ggml-org/whisper.cpp:main-vulkan-5922450fbce1ed9d1648babd0d5ac4520055b436@sha256:0ab0e83f8e276eea529054a32ab37d3691386080260937530375c86ea67362d7

@@ -1,0 +1,35 @@
+[Unit]
+Requires=srv-secrets@mcp-workboard.service
+After=srv-secrets@mcp-workboard.service
+Description=mcp-workboard ({{ inventory_hostname }} local — Red Hat enclave)
+Wants=network-online.target
+After=network-online.target
+
+[Container]
+Image={{ images.mcp_workboard }}
+ContainerName=mcp-workboard
+Network=crunchtools
+PublishPort=127.0.0.1:8031:8031
+EnvironmentFile=%t/srv-secrets/mcp-workboard/mcp-workboard.env
+# mcp-workboard REWRITES its own tokens.json on OAuth refresh (auth.py does a
+# json.dumps then a write), and an atomic rename cannot land on a bind-mounted
+# FILE. So it gets the whole runtime directory read-write via secrets.dirmode
+# and is pointed at it, the same pattern mcp-gsc and mcp-pcloud use on gloval.
+# OpenBao stays the source of truth: refreshes live in tmpfs and are lost at
+# reboot, after which the stored copy is delivered again and the app refreshes
+# from it. Only a provider-side refresh-token rotation makes the stored copy
+# stale.
+Environment=WORKBOARD_TOKEN_STORE_PATH=/wb-creds/tokens.json
+Volume=%t/srv-secrets/mcp-workboard:/wb-creds:rw,Z
+Volume={{ svc_root }}/mcp-workboard/data:/data:Z
+UserNS=keep-id:uid=65532,gid=65532
+Tmpfs=/tmp:rw,nosuid,size=256m
+Exec=--transport streamable-http --host 0.0.0.0 --port 8031
+
+[Service]
+Restart=always
+RestartSec=10
+TimeoutStartSec=180
+
+[Install]
+WantedBy=default.target

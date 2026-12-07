@@ -1,0 +1,28 @@
+[Unit]
+# Secrets come from {{ inventory_hostname }}'s OpenBao via the runtime dir (RT#1604), not from
+# a plaintext file in {{ svc_root_comment }}. Requires= on the ONESHOT is right: no secrets,
+# no start. Never Requires= on openbao itself.
+Requires=srv-secrets@mcp-jira.service
+After=srv-secrets@mcp-jira.service
+Description=mcp-jira ({{ inventory_hostname }} local — Red Hat enclave)
+Wants=network-online.target
+After=network-online.target
+
+[Container]
+Image={{ images.mcp_atlassian }}
+ContainerName=mcp-jira
+Network=crunchtools
+PublishPort=127.0.0.1:8021:8021
+EnvironmentFile=%t/srv-secrets/mcp-jira/mcp-jira.env
+Volume={{ svc_root }}/mcp-jira/data:/data:Z
+UserNS=keep-id:uid=65532,gid=65532
+Tmpfs=/tmp:rw,nosuid,size=256m
+Exec=--transport streamable-http --host 0.0.0.0 --port 8021
+
+[Service]
+Restart=always
+RestartSec=10
+TimeoutStartSec=180
+
+[Install]
+WantedBy=default.target

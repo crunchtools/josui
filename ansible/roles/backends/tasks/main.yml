@@ -1,0 +1,16 @@
+# Quadlets for the gateway, OpenBao and the MCP backends. host_only units render
+# only where host_vars list them in backend_units_host.
+- name: Render backend quadlets
+  ansible.builtin.include_tasks: ../../common/tasks/render.yml
+  vars:
+    render_files: >-
+      {%- set out = [] -%}
+      {%- for u in backend_units if u.host_only is not defined or u.name in backend_units_host -%}
+      {%- set _ = out.append({'path': '.config/containers/systemd/' ~ u.name ~ '.container',
+                              'src': u.name ~ '.container.j2', 'restart': u.restart}) -%}
+      {%- if u.name == 'mcp-jira' -%}
+      {%- set _ = out.append({'path': '.config/containers/systemd/mcp-jira.container.d/pythonhashseed.conf',
+                              'src': 'mcp-jira.container.d/pythonhashseed.conf.j2', 'restart': u.restart}) -%}
+      {%- endif -%}
+      {%- endfor -%}
+      {{ out }}

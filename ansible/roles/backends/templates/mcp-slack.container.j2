@@ -1,0 +1,28 @@
+[Unit]
+# Secrets come from {{ inventory_hostname }}'s OpenBao via the runtime dir (RT#1604), not from
+# a plaintext file in {{ svc_root_comment }}. Requires= on the ONESHOT is right: no secrets,
+# no start. Never Requires= on openbao itself.
+Requires=srv-secrets@mcp-slack.service
+After=srv-secrets@mcp-slack.service
+Description=mcp-slack ({{ inventory_hostname }} local — Red Hat enclave)
+Wants=network-online.target
+After=network-online.target
+
+[Container]
+Image={{ images.mcp_slack }}
+ContainerName=mcp-slack
+Network=crunchtools
+PublishPort=127.0.0.1:8005:8005
+EnvironmentFile=%t/srv-secrets/mcp-slack/mcp-slack.env
+Volume={{ svc_root }}/mcp-slack/data:/data:Z
+UserNS=keep-id:uid=65532,gid=65532
+Tmpfs=/tmp:rw,nosuid,size=256m
+Exec=--transport streamable-http --host 0.0.0.0 --port 8005
+
+[Service]
+Restart=always
+RestartSec=10
+TimeoutStartSec=180
+
+[Install]
+WantedBy=default.target

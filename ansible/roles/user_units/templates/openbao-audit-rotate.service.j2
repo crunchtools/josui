@@ -1,0 +1,7 @@
+[Unit]
+Description=Rotate {{ host_label }}'s OpenBao audit log (a259)
+
+[Service]
+Type=oneshot
+ExecStartPre=/usr/bin/mkdir -p %h/.local/state
+ExecStart=/usr/sbin/logrotate --state %h/.local/state/openbao-audit-logrotate.status %h/{{ services_dir }}/openbao/config/openbao-audit.logrotate

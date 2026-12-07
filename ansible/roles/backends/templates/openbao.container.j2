@@ -1,0 +1,33 @@
+[Unit]
+Description=OpenBao secret store ({{ inventory_hostname }} local — Red Hat enclave), {{ openbao_rt }}
+Wants=network-online.target
+After=network-online.target
+
+[Container]
+# Previous: quay.io/crunchtools/openbao@sha256:3f55ba6d1a90f424bb5e4042eeb8c3bdbf4210f0f5ff9a99ef5c5a4b6803a006 (1.0.5)
+Image={{ images.openbao }}
+ContainerName=openbao
+Network=host
+UserNS=keep-id:uid=100,gid=0
+ReadOnly=true
+NoNewPrivileges=true
+DropCapability=all
+AddCapability=IPC_LOCK
+Tmpfs=/tmp:rw,nosuid,nodev
+Volume=%h/.config/openbao/unseal.key:/openbao/secrets/unseal.key:ro
+Volume=%h/.config/openbao/tls/server.pem:/openbao/tls/server.pem:ro
+Volume=%h/.config/openbao/tls/server.key:/openbao/tls/server.key:ro
+Volume={{ svc_root }}/openbao/config/openbao.hcl:/openbao/config/openbao.hcl:ro
+Volume={{ svc_root }}/openbao/data:/openbao/data:rw,Z
+Entrypoint=bao
+Exec=server -config=/openbao/config/openbao.hcl
+
+[Service]
+Restart=always
+RestartSec=10
+TimeoutStartSec=120
+{% raw %}ExecStartPost=/usr/bin/bash -c 'for i in $(seq 1 90); do c=$(curl -s -o /dev/null -w "%{http_code}" --cacert %h/.config/openbao/tls/ca.pem https://127.0.0.1:8200/v1/sys/health 2>/dev/null); if [ "$c" = "200" ]; then exit 0; fi; sleep 1; done; echo "openbao not 200 in 90s; last $c" >&2; exit 1'{% endraw %}
+
+
+[Install]
+WantedBy=default.target

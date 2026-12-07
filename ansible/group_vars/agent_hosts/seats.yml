@@ -1,0 +1,16 @@
+# Seats: same image, same limits on every host. Per-host names, counts, paths
+# and secret wiring are in host_vars/<host>/seats.yml.
+# The seat image, pinned by digest (identical on Dolza and Breetai). Every seat
+# runs it through the 90-seat-image drop-in.
+seat_image: quay.io/crunchtools/claude@sha256:8db0a502980910fec5d7e65b7bfbb179bacf31350cca256a472f2b966ee3515b
+# Image= in the base unit; always overridden by the drop-in above.
+seat_base_image: quay.io/crunchtools/claude:latest
+seat_supervisor_max_tool_calls: 5000
+seat_supervisor_max_repeat: 10
+seat_gitlab_comment:
+  max: |
+    # Red Hat GitLab over ssh (a2134; Max seats a2135). Seats have no DNS: its three NLB addresses,
+    # which the max and vertex fences opens on :22. Host keys: agents-ssh/known_hosts.
+  vertex: |
+    # Red Hat GitLab over ssh (a2134). Seats have no DNS: its three NLB addresses,
+    # which the vertex fence opens on :22. Host keys: agents-ssh/known_hosts.
