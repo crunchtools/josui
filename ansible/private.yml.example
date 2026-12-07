@@ -8,4 +8,10 @@ gitlab_host: gitlab.example           # the enclave GitLab
 gitlab_addrs: [198.51.100.10, 198.51.100.11]
 fleet_add_hosts:                      # name:address pins in the gateway
   - hub.example:192.0.2.1
+trentina_ip: 192.0.2.55                # the gateway's pinned bridge address
+bridge_lease_range: 192.0.2.100-.254  # the bridge's dynamic range, for the comment
+seat_max_ip_base: "192.0.2.6"         # seat N gets <base>N
+seat_max_ip_range: "192.0.2.61-64"
+seat_vertex_ip_base: "192.0.2.4"
+seat_vertex_ip_range: "192.0.2.41-44"
 trentina_fetch_private_names: gitlab.example:22,hub.example:22

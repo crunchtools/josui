@@ -9,10 +9,6 @@ seat_max_prefix: dmax
 seat_vertex_prefix: vertex
 seat_max_count: 4
 seat_vertex_count: 4
-seat_max_ip_base: "10.89.0.6"
-seat_vertex_ip_base: "10.89.0.4"
-seat_max_ip_range: "10.89.0.61-64"
-seat_vertex_ip_range: "10.89.0.41-44"
 seat_has_prime: true
 seat_skills_dir: "%h/Projects/dolza-services/josui/data/josui-skills"
 seat_hooks_src: "%h/Projects/dolza-services/agents/developer-identity/40-claude-seat.a2118.json"
