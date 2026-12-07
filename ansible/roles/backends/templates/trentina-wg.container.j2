@@ -1,0 +1,21 @@
+[Unit]
+Description=Trentina approval pages on WireGuard (trentina.{{ inventory_hostname }}.crunchtools.com)
+Wants=network-online.target trentina.service
+After=network-online.target trentina.service
+
+[Container]
+ContainerName=trentina-wg
+Image={{ images.trentina_wg }}
+Entrypoint=/usr/sbin/httpd
+Exec=-DFOREGROUND
+Network=crunchtools
+PublishPort={{ wg_ip }}:443:8443
+Volume={{ svc_root_abs }}/trentina/wg/trentina-wg.conf:/etc/httpd/conf.d/trentina-wg.conf:ro,Z
+Volume={{ svc_root_abs }}/trentina/wg/certs:/etc/httpd/certs:ro,Z
+
+[Service]
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target

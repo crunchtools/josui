@@ -1,0 +1,19 @@
+# Agent stack: gateway, MCP backends, seats, quadlet drop-ins, user units and
+# OpenBao-delivered secrets, rendered from one template set for every host in
+# agent_hosts. Run with --check --diff first; see README.md.
+- name: Agent stack
+  hosts: agent_hosts
+  gather_facts: false
+  pre_tasks:
+    - name: Back up unit trees to ~/.backups before changing anything
+      ansible.builtin.shell: |
+        mkdir -p ~/.backups
+        tar -C ~/.config -czf ~/.backups/agent-stack-$(date +%Y%m%dT%H%M%S).tar.gz \
+          containers/systemd systemd/user
+      changed_when: false
+      when: not ansible_check_mode
+  roles:
+    - backends
+    - seats
+    - user_units
+    - secrets_sync

@@ -1,0 +1,55 @@
+# One shared secret. Only names and fingerprints appear in any output.
+- name: "{{ item.path }}: fingerprints"
+  ansible.builtin.set_fact:
+    fp_ref: "{{ (secret_fp_ref.stdout_lines | select('match', '^' ~ item.path | regex_escape ~ ' ') | first).split(' ')[1] }}"
+    fp_tgt: "{{ (secret_fp_tgt.stdout_lines | select('match', '^' ~ item.path | regex_escape ~ ' ') | first).split(' ')[1] }}"
+
+- name: "{{ item.path }}: the reference must exist"
+  ansible.builtin.assert:
+    that: fp_ref != 'MISSING'
+    fail_msg: "{{ item.path }} is missing on Dolza; nothing to copy"
+    quiet: true
+
+- name: "{{ item.path }}: report drift (check mode)"
+  ansible.builtin.shell: "true  # dolza {{ fp_ref }} breetai {{ fp_tgt }}"
+  check_mode: false
+  changed_when: fp_ref != fp_tgt
+  when: ansible_check_mode
+
+- name: "{{ item.path }}: read the reference value"
+  ansible.builtin.script:
+    cmd: bao_get.sh {{ item.path }}
+    executable: /bin/bash
+  delegate_to: dolza
+  register: secret_value
+  no_log: true
+  changed_when: false
+  when: fp_ref != fp_tgt and not ansible_check_mode
+
+- name: "{{ item.path }}: write it into this host's kv"
+  ansible.builtin.shell:
+    cmd: "{{ lookup('ansible.builtin.file', 'bao_put.sh') }}"
+    stdin: "{{ secret_value.stdout }}"
+    stdin_add_newline: false
+    executable: /bin/bash
+  environment:
+    BAO_PUT_PATH: "{{ item.path }}"
+  register: secret_put
+  no_log: true
+  when: fp_ref != fp_tgt and not ansible_check_mode
+
+- name: "{{ item.path }}: re-deliver and restart"
+  ansible.builtin.systemd_service:
+    scope: user
+    name: "{{ unit }}"
+    state: restarted
+  loop:
+    - "srv-secrets@{{ item.svc }}.service"
+    - "{{ item.backend }}"
+  loop_control:
+    loop_var: unit
+  when: fp_ref != fp_tgt and not ansible_check_mode and unit not in hold_restart
+
+- name: "{{ item.path }}: result"
+  ansible.builtin.debug:
+    msg: "{{ item.path }}: dolza {{ fp_ref }} breetai {{ fp_tgt }} {{ 'DRIFT' if fp_ref != fp_tgt else 'in sync' }}"

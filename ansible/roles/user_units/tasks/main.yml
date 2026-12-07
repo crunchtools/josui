@@ -1,0 +1,47 @@
+# Agent-stack user units under ~/.config/systemd/user: OpenBao secret delivery,
+# its timers, and the gateway's housekeeping. Out of bounds: seat-fence-push
+# (the fence), pcloud-*, vpn-*, netconsole-recv, josui-speak, inbox-tagger,
+# chainguard-dashboard, trentina-tunnel, redhat-internal-login-reminders.
+- name: Create unit directories
+  ansible.builtin.file:
+    path: "{{ ansible_env_home }}/{{ item }}"
+    state: directory
+    mode: '0755'
+  loop: >-
+    {{ [user_units_dir ~ '/default.target.wants', user_units_dir ~ '/timers.target.wants']
+       + ((user_units_shared_files + user_units_host_files) | map(attribute='path') | map('dirname') | list)
+       | unique }}
+
+- name: Render unit files
+  ansible.builtin.include_tasks: ../../common/tasks/render.yml
+  vars:
+    render_files: "{{ user_units_shared_files + user_units_host_files }}"
+    render_absent: "{{ user_units_absent }}"
+
+- name: Link srv-secrets@ instances into default.target.wants
+  ansible.builtin.file:
+    src: "{{ ansible_env_home }}/{{ user_units_dir }}/srv-secrets@.service"
+    dest: "{{ ansible_env_home }}/{{ user_units_dir }}/default.target.wants/srv-secrets@{{ item }}.service"
+    state: link
+  loop: "{{ user_units_secrets_instances }}"
+
+- name: Link srv-secrets-writeback@ instances into default.target.wants
+  ansible.builtin.file:
+    src: "{{ ansible_env_home }}/{{ user_units_dir }}/srv-secrets-writeback@.path"
+    dest: "{{ ansible_env_home }}/{{ user_units_dir }}/default.target.wants/srv-secrets-writeback@{{ item }}.path"
+    state: link
+  loop: "{{ user_units_writeback_instances }}"
+
+- name: Link host path units into default.target.wants
+  ansible.builtin.file:
+    src: "{{ ansible_env_home }}/{{ user_units_dir }}/{{ item }}"
+    dest: "{{ ansible_env_home }}/{{ user_units_dir }}/default.target.wants/{{ item }}"
+    state: link
+  loop: "{{ user_units_host_default_wants }}"
+
+- name: Link timers into timers.target.wants
+  ansible.builtin.file:
+    src: "{{ ansible_env_home }}/{{ user_units_dir }}/{{ item }}.timer"
+    dest: "{{ ansible_env_home }}/{{ user_units_dir }}/timers.target.wants/{{ item }}.timer"
+    state: link
+  loop: "{{ user_units_shared_timers + user_units_host_timers }}"

@@ -1,0 +1,12 @@
+# Triggered by trentina-config-commit.path (#633). Stages profiles.yaml BY
+# NAME, never `git add -A`: the directory is writable by the gateway, so a
+# commit that swept it would commit whatever happened to be there.
+
+[Unit]
+Description=Commit Trentina config changes to git
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/srv/trentina/live
+ExecStart=/usr/bin/git add -- profiles.yaml
+ExecStart=/bin/sh -c 'git diff --cached --quiet || git commit -m "config: applied by the gateway operator" -m "Written through config_tool. Previous version kept under the data directory."'

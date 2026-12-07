@@ -1,0 +1,19 @@
+host_label: breetai
+services_dir: srv
+
+user_units_secrets_instances: [gatehouse]
+user_units_writeback_instances: [mcp-workboard]
+# Not carried here, each needs a script breetai lacks (see the drift report):
+# openbao-audit-rotate (openbao-audit.logrotate), mcp-memory-work-backup (bin/
+# mcp-memory-work-backup), skills-sync-push (~/.local/bin/skills-sync-push).
+# josui-metsuke-pull is Dolza-only: josui runs there since 2026-11-11.
+user_units_host_timers: []
+user_units_host_default_wants: [trentina-config-commit.path]
+user_units_host_files:
+  - {path: "{{ user_units_dir }}/trentina-wg-cert-pull.service.d/retry.conf", src: "{{ user_units_tpl }}/trentina-wg-cert-pull-retry.conf.j2"}
+  - {path: "{{ user_units_dir }}/trentina-config-commit.path", src: "{{ user_units_tpl }}/trentina-config-commit.path.j2"}
+  - {path: "{{ user_units_dir }}/trentina-config-commit.service", src: "{{ user_units_tpl }}/trentina-config-commit.service.j2"}
+# Stale unit files, never enabled on breetai since josui moved to dolza.
+user_units_absent:
+  - "{{ user_units_dir }}/josui-metsuke-pull.service"
+  - "{{ user_units_dir }}/josui-metsuke-pull.timer"

@@ -1,0 +1,9 @@
+# The two hosts whose agent stacks must stay identical by construction.
+# Dolza is the reference; everything host-specific lives in host_vars/<host>/.
+# Hosts resolve through the seat's ~/.ssh/config aliases (user smccarty).
+all:
+  children:
+    agent_hosts:
+      hosts:
+        dolza:
+        breetai:

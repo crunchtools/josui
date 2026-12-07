@@ -1,0 +1,40 @@
+# Render a list of managed files and restart what changed.
+#   render_files: [{path: relative to $HOME, src: template, mode?: '0644',
+#                   restart?: [unit, ...]}]
+#   render_absent: [relative paths that must not exist]
+# Units in restart are restarted only when a file naming them changed and the
+# unit is not listed in hold_restart (seats and the gateway, by default: a
+# restart there drops live sessions, so it waits for an operator).
+- name: Render managed files
+  ansible.builtin.template:
+    src: "{{ item.src }}"
+    dest: "{{ ansible_env_home }}/{{ item.path }}"
+    mode: "{{ item.mode | default('0644') }}"
+  loop: "{{ render_files }}"
+  loop_control:
+    label: "{{ item.path }}"
+  register: render_result
+
+- name: Remove files that must not exist
+  ansible.builtin.file:
+    path: "{{ ansible_env_home }}/{{ item }}"
+    state: absent
+  loop: "{{ render_absent | default([]) }}"
+  register: absent_result
+
+- name: Reload the user manager
+  ansible.builtin.systemd_service:
+    scope: user
+    daemon_reload: true
+  when: (render_result.changed or absent_result.changed) and not ansible_check_mode
+
+- name: Restart units whose files changed
+  ansible.builtin.systemd_service:
+    scope: user
+    name: "{{ item }}"
+    state: restarted
+  loop: >-
+    {{ render_result.results | selectattr('changed')
+       | map(attribute='item') | map(attribute='restart', default=[])
+       | flatten | unique | difference(hold_restart) }}
+  when: not ansible_check_mode

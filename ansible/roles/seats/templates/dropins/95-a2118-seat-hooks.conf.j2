@@ -1,0 +1,4 @@
+[Container]
+# a2118 live patch: Stop re-arms ashigaru-hook next under a per-seat flock.
+# Drop this file once the seat image ships claude with a2118 (40-claude-seat.json).
+Volume={{ seat_hooks_src }}:/etc/claude-code/managed-settings.d/40-claude-seat.json{{ seat_hooks_opts }}

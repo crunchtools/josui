@@ -1,0 +1,10 @@
+[Unit]
+Description=Rotate {{ host_label }}'s OpenBao audit log daily (a259)
+
+[Timer]
+OnCalendar=daily
+RandomizedDelaySec=1800
+Persistent=true
+
+[Install]
+WantedBy=timers.target

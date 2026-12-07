@@ -1,0 +1,10 @@
+[Unit]
+Description=Nightly raft snapshot of {{ host_label }}'s OpenBao (RT#1604)
+
+[Timer]
+OnCalendar=*-*-* 03:40:00
+RandomizedDelaySec=900
+Persistent=true
+
+[Install]
+WantedBy=timers.target

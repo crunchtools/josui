@@ -1,0 +1,9 @@
+[Unit]
+Description=Pull the Trentina WireGuard approval certificate from Gloval
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+Environment=SSH_AUTH_SOCK=
+ExecStart=%h/.local/bin/trentina-wg-cert-pull

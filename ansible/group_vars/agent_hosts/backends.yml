@@ -1,0 +1,15 @@
+# Backend quadlets rendered by roles/backends. `host_only` units render only on
+# hosts that list them in backend_units_host (host_vars/<host>/backends.yml).
+# restart: units restarted when the file changes (trentina/openbao are held by hold_restart).
+backend_units:
+  - {name: trentina, restart: [trentina.service]}
+  - {name: trentina-wg, restart: [trentina-wg.service]}
+  - {name: openbao, restart: [openbao.service]}
+  - {name: mcp-feeds, restart: [mcp-feeds.service]}
+  - {name: mcp-gitlab-redhat, restart: [mcp-gitlab-redhat.service]}
+  - {name: mcp-jira, restart: [mcp-jira.service]}
+  - {name: mcp-memory-work, restart: [mcp-memory-work.service]}
+  - {name: mcp-slack, restart: [mcp-slack.service]}
+  - {name: mcp-workboard, restart: [mcp-workboard.service]}
+  - {name: mcp-metsuke, host_only: true, restart: [mcp-metsuke.service]}
+  - {name: whisper, host_only: true, restart: [whisper.service]}

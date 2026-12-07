@@ -1,0 +1,16 @@
+# Ashigaru Desk seat key (a242): OpenBao kv {{ seat_host }}/ashigaru-{{ item.ashigaru }}%i/ashigaru.key,
+# delivered to tmpfs by srv-secrets@ashigaru-{{ item.ashigaru }}%i. The CLI reads the env below.
+[Unit]
+{{ seat_secret_dep }}=srv-secrets@ashigaru-{{ item.ashigaru }}%i.service
+After=srv-secrets@ashigaru-{{ item.ashigaru }}%i.service
+
+[Container]
+{% if seat_secrets_tmpfs %}
+# Read-only rootfs suppresses podman's automatic /run/secrets tmpfs when a
+# file is bound into it, so crun can't create the mount target (a1057). An
+# explicit writable tmpfs gives the key bind a parent it can create on.
+Tmpfs=/run/secrets:rw,nosuid,nodev,mode=700
+{% endif %}
+Volume=%t/srv-secrets/ashigaru-{{ item.ashigaru }}%i/ashigaru.key:/run/secrets/ashigaru.key:ro
+Environment=ASHIGARU_URL=https://ashigaru.crunchtools.com
+Environment=ASHIGARU_API_KEY_FILE=/run/secrets/ashigaru.key
