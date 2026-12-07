@@ -52,9 +52,9 @@ class AgentStackAnsibleTest(unittest.TestCase):
                 self.assertIsNone(secret.search(path.read_text()))
 
     def test_no_private_addresses_in_repo(self) -> None:
-        # Private addresses live in each host's private.yml (constitution P3).
-        # 10.89.0.0/24 is the podman bridge every container sees, not topology.
-        private = re.compile(r"\b10\.(?!89\.0\.)\d{1,3}\.\d{1,3}\.\d{1,3}\b")
+        # Private addresses live in each host's private.yml (constitution P3),
+        # the podman bridge's included.
+        private = re.compile(r"\b10\.\d{1,3}\.\d{1,3}\.\d{1,3}\b")
         for path in sorted(p for p in ANSIBLE.rglob("*") if p.is_file()):
             with self.subTest(file=str(path.relative_to(ANSIBLE))):
                 self.assertIsNone(private.search(path.read_text()))

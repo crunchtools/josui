@@ -19,9 +19,9 @@ ContainerName=trentina
 # A FIXED address ({{ trentina_ip_item }}). gatehouse.env names it as a literal (Gatehouse takes
 # plain http only to a literal private address, developer#89), so an address
 # that moved on a restart broke every seat's pre-push gate. It sits below the
-# network's dynamic lease range (lease_range 10.89.0.100-.254 in podman's
+# network's dynamic lease range (lease_range {{ private.bridge_lease_range }} in podman's
 # crunchtools.json), so no other container can be handed it.
-Network=crunchtools:ip=10.89.0.55
+Network=crunchtools:ip={{ private.trentina_ip }}
 PublishPort=127.0.0.1:8019:8019
 # The redhat-hub backend's auth.callback_url is
 # http://127.0.0.1:8787/oauth/callback (#725): the gateway serves that PATH on

@@ -22,8 +22,8 @@
         base_src: max.container.j2
         container: "{{ seat_max_prefix }}"
         ashigaru: "{{ seat_max_prefix }}"
-        ip_base: "{{ seat_max_ip_base }}"
-        ip_range: "{{ seat_max_ip_range }}"
+        ip_base: "{{ private.seat_max_ip_base }}"
+        ip_range: "{{ private.seat_max_ip_range }}"
         gitlab_comment: "{{ seat_gitlab_comment.max }}"
         dropins: [50-var-tmp, 55-ssh-runtime, 70-own-container, 80-gitlab-hosts, 90-seat-image,
                   95-a2118-seat-hooks, ashigaru, pcloud, statusline]
@@ -32,8 +32,8 @@
         base_src: vertex.container.j2
         container: "{{ seat_vertex_prefix }}"
         ashigaru: "{{ seat_vertex_prefix }}"
-        ip_base: "{{ seat_vertex_ip_base }}"
-        ip_range: "{{ seat_vertex_ip_range }}"
+        ip_base: "{{ private.seat_vertex_ip_base }}"
+        ip_range: "{{ private.seat_vertex_ip_range }}"
         gitlab_comment: "{{ seat_gitlab_comment.vertex }}"
         dropins: [50-git-proxy, 50-var-tmp, 55-ssh-runtime, 60-opus-default, 70-own-container,
                   80-gitlab-hosts, 90-seat-image, 95-a2118-seat-hooks, ashigaru, gatehouse,
