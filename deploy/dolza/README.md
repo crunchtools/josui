@@ -77,3 +77,22 @@ live files are the ones that run; when one changes, update the copy here too.
 
 Start the pod before its members. Starting a member with the pod down fails as
 a dependency.
+
+## mcp-jira
+
+`mcp-jira.container.d/pythonhashseed.conf` is a copy of a live quadlet drop-in:
+change Dolza, then copy here. It pins `PYTHONHASHSEED=0` on mcp-jira, the same
+drop-in Breetai carries (a2472). mcp-atlassian builds the `fields` default of
+`jira_get_issue`, `jira_search`, `jira_get_board_issues` and
+`jira_get_sprint_issues` from a Python `set`; an image that joins it unsorted
+serves a reordered default on every start, and Trentina holds all four as
+changed tools until an operator re-approves them. Dolza's current image already
+sorts the set, so here the seed is a guard against pulling one that does not,
+until the upstream fix (a2473) ships everywhere.
+
+```bash
+install -Dm0644 deploy/dolza/mcp-jira.container.d/pythonhashseed.conf \
+  ~/.config/containers/systemd/mcp-jira.container.d/pythonhashseed.conf
+systemctl --user daemon-reload
+systemctl --user restart mcp-jira.service
+```
