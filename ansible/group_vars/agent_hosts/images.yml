@@ -1,7 +1,7 @@
 # Every image the stack runs, pinned by digest to what Dolza (the reference) runs.
 # Image= in a template is `{{ images.<key> }}`. Bump a digest here and nowhere else.
 images:
-  trentina: quay.io/crunchtools/trentina@sha256:4dffc9778460fe71aa98f73181e25cc22625aaaecfcb4654b32833fdcdfe388d
+  trentina: quay.io/crunchtools/trentina@sha256:4cb697f89a98807c175dab8796950fd8f18cfb0d5659ac7256fe043814d2085c
   trentina_wg: quay.io/crunchtools/proxy@sha256:b431716efe98a2917fffd64c4f73d228046c87973f9dc49a87626c2daa2d5ca8
   openbao: quay.io/crunchtools/openbao@sha256:e4f8db545e11dde2476a2369ca86e7b3925d78469b687832a8e878176e3b2a18
   mcp_atlassian: quay.io/crunchtools/mcp-atlassian@sha256:406fbba5e72133f394db7fa67af0173b9a1fc216ed869fa8b0fdbfa1dea36955
