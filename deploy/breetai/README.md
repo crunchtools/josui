@@ -25,3 +25,25 @@ systemctl --user restart vertex@{1..4}.service
 
 `10.89.0.55` must be free when the gateway starts, or it fails to start
 rather than taking another address.
+
+## mcp-jira
+
+`mcp-jira.container.d/pythonhashseed.conf` is a copy of a live quadlet drop-in,
+under the same rule: change Breetai, then copy here. It pins
+`PYTHONHASHSEED=0` on mcp-jira (a2472). mcp-atlassian
+builds the `fields` default of `jira_get_issue`, `jira_search`,
+`jira_get_board_issues` and `jira_get_sprint_issues` by joining a Python `set`,
+so under hash randomization every start served those four tools with a
+reordered default. Trentina's tool pins hash each definition whole, so every
+restart held all four as changed tools, withheld from every profile until an
+operator re-approved them: the Vertex seats lost every Jira read and kept the
+writes. With the seed fixed the definitions are byte-identical across
+restarts, and one approval of the current hashes holds until the image itself
+changes.
+
+```bash
+install -Dm0644 deploy/breetai/mcp-jira.container.d/pythonhashseed.conf \
+  ~/.config/containers/systemd/mcp-jira.container.d/pythonhashseed.conf
+systemctl --user daemon-reload
+systemctl --user restart mcp-jira.service
+```
