@@ -1,7 +1,7 @@
 [Unit]
 Requires=srv-secrets@mcp-workboard.service
 After=srv-secrets@mcp-workboard.service
-Description=mcp-workboard (breetai local — Red Hat enclave)
+Description=mcp-workboard ({{ inventory_hostname }} local — Red Hat enclave)
 Wants=network-online.target
 After=network-online.target
 

@@ -19,9 +19,9 @@ tok=$(jq -n --rawfile r "$OPENBAO_CREDDIR/$role.role_id" --rawfile s "$OPENBAO_C
 [ -n "$tok" ] || { echo "login failed as $role" >&2; exit 1; }
 printf 'header = "X-Vault-Token: %s"\n' "$tok" > "$W/cfg"
 jq -n --rawfile v "$W/b64" '{data:{b64:($v|rtrimstr("\n"))}}' > "$W/body.json"
-code=$(curl -sS --cacert "$CA" --max-time 30 -K "$W/cfg" -o /dev/null -w '%{http_code}' -X POST --data-binary @"$W/body.json" "$OPENBAO_ADDR/v1/kv/data/$OPENBAO_PREFIX/$P")
+code=$(curl -sS --fail --cacert "$CA" --max-time 30 -K "$W/cfg" -o /dev/null -w '%{http_code}' -X POST --data-binary @"$W/body.json" "$OPENBAO_ADDR/v1/kv/data/$OPENBAO_PREFIX/$P")
 case $code in 200|204) ;; *) echo "write HTTP $code" >&2; exit 1 ;; esac
-rb=$(curl -sS --cacert "$CA" --max-time 30 -K "$W/cfg" "$OPENBAO_ADDR/v1/kv/data/$OPENBAO_PREFIX/$P" | jq -r '.data.data.b64 // empty' | base64 -d | sha256sum | cut -c1-12)
+rb=$(curl -sS --fail --cacert "$CA" --max-time 30 -K "$W/cfg" "$OPENBAO_ADDR/v1/kv/data/$OPENBAO_PREFIX/$P" | jq -r '.data.data.b64 // empty' | base64 -d | sha256sum | cut -c1-12)
 want=$(sha256sum < "$W/plain" | cut -c1-12)
 [ "$rb" = "$want" ] || { echo "readback mismatch $rb != $want" >&2; exit 1; }
 echo "wrote $P HTTP $code fp $rb"

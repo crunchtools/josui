@@ -1,0 +1,11 @@
+# Shape of ~/.config/agent-stack/private.yml on each agent host (mode 0600).
+# It holds the fleet's private addresses and hostnames, which the public repo
+# must not carry (constitution P3). Values below are documentation ranges.
+wg_ip: 192.0.2.20                     # this host's WireGuard address
+wg_name: approvals.host.example       # the WireGuard approval pages' name
+memory_hub_addr: 192.0.2.20:8020      # the memory-work hub, host:port
+gitlab_host: gitlab.example           # the enclave GitLab
+gitlab_addrs: [198.51.100.10, 198.51.100.11]
+fleet_add_hosts:                      # name:address pins in the gateway
+  - hub.example:192.0.2.1
+trentina_fetch_private_names: gitlab.example:22,hub.example:22

@@ -5,7 +5,7 @@
 # via the runtime dir; Requires= on the ONESHOT, never on openbao itself.
 {% else %}
 # Red Hat WORK memory store, {{ inventory_hostname }} SPOKE (RT#1655). The hub is Dolza's
-# mcp-memory-work on 10.44.0.20:8020 over WireGuard; this copy pulls and pushes
+# mcp-memory-work on {{ private.memory_hub_addr }} over WireGuard; this copy pulls and pushes
 # every 15 minutes and bootstraps the whole corpus from the hub's baseline on
 # its first cycle. Secrets come from {{ inventory_hostname }}'s OpenBao via the runtime dir;
 # Requires= on the ONESHOT, never on openbao itself.
@@ -30,7 +30,7 @@ Network=crunchtools
 # Published on the WireGuard address only (RT#1655): breetai's spoke pulls and
 # pushes over wg0, which is Dolza's trusted zone. Trentina still reaches it on
 # the crunchtools network. Nothing listens on the LAN or loopback.
-PublishPort={{ wg_ip }}:8020:8020
+PublishPort={{ private.wg_ip }}:8020:8020
 {% else %}
 # Loopback only, for local checks; Trentina reaches it on the crunchtools network.
 PublishPort=127.0.0.1:8020:8020
@@ -60,7 +60,7 @@ Environment=MCP_AGENT_ID={{ inventory_hostname }}
 # (ADR-0027, passive pivot). Only the spoke (breetai) initiates.
 {% else %}
 Environment=MCP_SYNC_PEERS=dolza
-Environment=MCP_SYNC_PEER_URL=http://10.44.0.20:8020
+Environment=MCP_SYNC_PEER_URL=http://{{ private.memory_hub_addr }}
 Environment=MCP_SYNC_SCHEDULE=15m
 {% endif %}
 Volume={{ svc_root }}/mcp-memory-work/data:/app/sqlite_db:Z

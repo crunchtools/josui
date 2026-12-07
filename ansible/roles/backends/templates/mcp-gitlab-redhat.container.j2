@@ -1,10 +1,10 @@
 [Unit]
-# gitlab.cee.redhat.com for the Red Hat profiles only ({{ inventory_hostname }}-vertex, josui).
+# {{ private.gitlab_host }} for the Red Hat profiles only ({{ inventory_hostname }}-vertex, josui).
 # Token: OpenBao kv/{{ inventory_hostname }}/mcp-gitlab-redhat/mcp-gitlab-redhat.env (Scott PAT, api scope).
 # CA: copy of the {{ inventory_hostname | capitalize }} host trust bundle (RH IT roots) in config/; refresh after ca-trust updates.
 Requires=srv-secrets@mcp-gitlab-redhat.service
 After=srv-secrets@mcp-gitlab-redhat.service
-Description=mcp-gitlab-redhat (gitlab.cee.redhat.com, Red Hat enclave)
+Description=mcp-gitlab-redhat ({{ private.gitlab_host }}, Red Hat enclave)
 Wants=network-online.target
 After=network-online.target
 
@@ -14,7 +14,7 @@ ContainerName=mcp-gitlab-redhat
 Network=crunchtools
 PublishPort=127.0.0.1:8041:8041
 EnvironmentFile=%t/srv-secrets/mcp-gitlab-redhat/mcp-gitlab-redhat.env
-Environment=GITLAB_URL=https://gitlab.cee.redhat.com
+Environment=GITLAB_URL=https://{{ private.gitlab_host }}
 Environment=SSL_CERT_FILE=/etc/ssl/certs/host-ca-bundle.pem
 Volume={{ svc_root_gitlab_redhat | default(svc_root) }}/mcp-gitlab-redhat/config/ca-bundle.pem:/etc/ssl/certs/host-ca-bundle.pem:ro,Z
 Tmpfs=/tmp:rw,nosuid,size=64m

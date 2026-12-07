@@ -12,6 +12,6 @@ tok=$(jq -n --rawfile r "$OPENBAO_CREDDIR/$role.role_id" --rawfile s "$OPENBAO_C
 [ -n "$tok" ] || { echo "login failed as $role" >&2; exit 1; }
 cfg=$(mktemp "${XDG_RUNTIME_DIR:-/tmp}/.get.XXXXXX"); trap 'rm -f "$cfg"' EXIT
 printf 'header = "X-Vault-Token: %s"\n' "$tok" > "$cfg"
-b64=$(curl -sS --cacert "$CA" --max-time 30 -K "$cfg" "$OPENBAO_ADDR/v1/kv/data/$OPENBAO_PREFIX/$1" | jq -r '.data.data.b64 // empty')
+b64=$(curl -sS --fail --cacert "$CA" --max-time 30 -K "$cfg" "$OPENBAO_ADDR/v1/kv/data/$OPENBAO_PREFIX/$1" | jq -r '.data.data.b64 // empty')
 [ -n "$b64" ] || { echo "no such secret $1" >&2; exit 1; }
 printf '%s' "$b64"

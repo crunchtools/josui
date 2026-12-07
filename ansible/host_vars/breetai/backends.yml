@@ -4,7 +4,6 @@ svc_root_abs: "{{ ansible_env_home }}/srv"
 svc_root_comment: "~/srv"
 # mcp-gitlab-redhat's CA bundle lives under Projects/breetai-services on this host only.
 svc_root_gitlab_redhat: "%h/Projects/breetai-services"
-wg_ip: 10.44.0.10
 openbao_rt: "RT#1604"
 trentina_ip_item: a868
 trentina_kek_item: a944

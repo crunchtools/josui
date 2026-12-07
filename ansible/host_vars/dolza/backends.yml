@@ -2,7 +2,6 @@ backend_units_host: [mcp-metsuke, whisper]
 svc_root: "%h/Projects/dolza-services"
 svc_root_abs: "{{ ansible_env_home }}/Projects/dolza-services"
 svc_root_comment: "~/Projects/dolza-services"
-wg_ip: 10.44.0.20
 openbao_rt: "RT#1608"
 trentina_ip_item: a813
 trentina_kek_item: a942

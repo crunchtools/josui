@@ -1,10 +1,10 @@
 [Unit]
-# Secrets come from breetai's OpenBao via the runtime dir (RT#1604), not from
+# Secrets come from {{ inventory_hostname }}'s OpenBao via the runtime dir (RT#1604), not from
 # a plaintext file in {{ svc_root_comment }}. Requires= on the ONESHOT is right: no secrets,
 # no start. Never Requires= on openbao itself.
 Requires=srv-secrets@mcp-feeds.service
 After=srv-secrets@mcp-feeds.service
-Description=mcp-feeds (breetai local — Red Hat enclave, RSS cache)
+Description=mcp-feeds ({{ inventory_hostname }} local — Red Hat enclave, RSS cache)
 Wants=network-online.target
 After=network-online.target
 

@@ -29,12 +29,11 @@ PublishPort=127.0.0.1:8019:8019
 PublishPort=127.0.0.1:8787:8019
 EnvironmentFile=%t/srv-secrets/trentina/trentina.env.split
 Environment=QUARANTINE_TRUST_CONFIG=/config/trentina-trust.json
-Environment=TRENTINA_FETCH_PRIVATE_NAMES=gitlab.cee.redhat.com:22,gloval.dc2.crunchtools.com:22422,exedore.dc2.crunchtools.com:22,dolza.dc2.crunchtools.com:22,breetai.dc2.crunchtools.com:22
+Environment=TRENTINA_FETCH_PRIVATE_NAMES={{ private.trentina_fetch_private_names }}
 # Crunchtools hosts by their WireGuard address for ssh egress (a2171); gloval.dc2 is Cloudflare-proxied in public DNS
-AddHost=gloval.dc2.crunchtools.com:10.44.0.1
-AddHost=exedore.dc2.crunchtools.com:10.44.0.24
-AddHost=dolza.dc2.crunchtools.com:10.44.0.20
-AddHost=breetai.dc2.crunchtools.com:10.44.0.10
+{% for h in private.fleet_add_hosts %}
+AddHost={{ h }}
+{% endfor %}
 {% if trentina_memory_work_key_file %}
 Environment=MEMORY_WORK_API_KEY_FILE=/run/secrets/memory-work-api-key
 {% endif %}
