@@ -18,6 +18,11 @@ NoNewPrivileges=true
 DropCapability=all
 Tmpfs=/tmp:rw,nosuid,size=1g
 Tmpfs=/run/agents:rw,nosuid,mode=1777
+# Peer discovery and messaging with Prime and the seats (Scott 2026-12-10:
+# the two sessions must be able to talk when needed).
+Volume=%h/Projects/dolza-services/agents/sessions:/home/podman/.claude/sessions:z
+Volume=%h/Projects/dolza-services/agents/run/cc-socks:/run/agents/cc-socks:z
+Volume=%h/Projects/dolza-services/agents/machine-id:/etc/machine-id:ro,z
 EnvironmentFile=%t/srv-secrets/josui/josui.env
 Environment=JOSUI_MODE=worker
 Environment=JOSUI_RC=0
