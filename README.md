@@ -213,6 +213,7 @@ question answered once: `podman exec -it <service> claude-supervisor attach --rw
 | Variable | Default | Meaning |
 |----------|---------|---------|
 | `TRENTINA_MCP_URL`, `TRENTINA_MCP_TOKEN` | unset | The gateway. Without both, Josui starts with no MCP server and says so. |
+| `TRENTINA_MCP_TOKEN_FILE` | unset | A file holding the gateway token, read by the image's entrypoint and preferred over `TRENTINA_MCP_TOKEN`. The Dolza units mount it at `/run/secrets/trentina-token`. |
 | `HTTPS_PROXY`, `NO_PROXY` | unset | Client egress through the gateway. |
 | `TRENTINA_GIT_URL` | unset | The gateway's git route (`http://<gateway>:8019/git`). Needs `TRENTINA_MCP_TOKEN`. |
 | `JOSUI_WORKDIR` | `~/work` | Where Remote Control sessions start. Not a git checkout unless the Claude GitHub App can see its repository: session creation fails otherwise. |

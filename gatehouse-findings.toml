@@ -20,7 +20,7 @@ category = "constitution"
 file = "deploy/dolza/josui-phone.container"
 evidence = "EnvironmentFile=%t/srv-secrets/josui/josui.env"
 status = "not-a-bug"
-reason = "Same delivery josui.container already uses for Prime: the claude image's entrypoint reads TRENTINA_MCP_TOKEN from its environment and has no _FILE form yet, and the phone session must reach the same josui gateway profile. The P1 gap is pre-existing in both units and is tracked as its own Desk item (switch the image to a token file), not something this restoration can fix alone."
+reason = "With the token moved out, josui.env carries only settings (deploy/josui.env.example): both Dolza units mount the gateway token as a file (kv dolza/josui/trentina-token) and set TRENTINA_MCP_TOKEN_FILE, which the claude image reads since 1.16.0. The matrix token was already a file."
 
 [[findings]]
 agent = "security"
