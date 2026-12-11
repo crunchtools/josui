@@ -17,14 +17,18 @@ The notes below explain all of them.
     into every member at the same paths, along with `/etc/machine-id`.
   - The pod's `ExecStartPre` clears both directories, because pids start again
     from 1 when the pod does.
-- `josui.container`: Josui Prime, a supervised worker (`JOSUI_MODE=worker`
-  with `JOSUI_MATRIX_HOMESERVER`): `claude-agent run` holds its one
-  conversation, reached by text, Remote Control and voice. Attach with
+- `josui.container`: Josui Prime, a supervised worker (`JOSUI_MODE=worker`):
+  `claude-agent run` holds its one conversation, reached by Remote Control and
+  voice. Prime never texts. Attach with
   `podman exec -it josui claude-supervisor attach --rw` from outside tmux. It runs sdlc like a
   seat (Scott 2026-11-28), so it carries the Vertex workers' nested-podman
   flags and runs with its SELinux label disabled. There is no container socket
   in it (constitution). Prime directs
   the workers by message, and systemd keeps them running.
+- `josui-phone.container`: Josui Phone, the separate session Scott texts (RCS
+  through Matrix). It has the same identity and home as Prime but its own
+  conversation, and it shares Prime's network namespace so the gateway gives it
+  the josui profile and its Matrix route.
 - `vertex@.container`: Vertex worker N (`vertex@1` … `vertex@4`). Attach with
   `podman exec -it vertexN tmux attach -t dev`. It needs
   `~/Projects/dolza-services/vertexN/data/state/.claude` to exist and be owned by the host user
