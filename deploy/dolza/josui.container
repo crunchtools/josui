@@ -14,10 +14,21 @@ After=network-online.target trentina.service
 Image=quay.io/crunchtools/claude:latest
 ContainerName=josui
 Pod=agents.pod
+# Dolza's host drop-in 70-own-container.conf overrides Pod= and pins the
+# container's own address; it is host-specific and stays out of the repo.
 AutoUpdate=registry
 ReadOnly=true
-Tmpfs=/tmp:rw,nosuid,size=1g
-NoNewPrivileges=true
+# /tmp on disk, not tmpfs, for sdlc's builds.
+Volume=%h/Projects/dolza-services/josui/data/tmp:/tmp
+# Nested podman, as measured for the developer seats (developer README): Prime
+# runs sdlc like a seat (Scott 2026-11-28). Unlabeled, so the home it shares
+# with josui-phone.container stays reachable from both.
+AddCapability=setuid setgid sys_chroot chown setfcap
+SecurityLabelDisable=true
+Unmask=/proc/*
+AddDevice=/dev/fuse
+Environment=SDLC_CPUS=2
+Environment=SDLC_MEMORY=3g
 DropCapability=all
 EnvironmentFile=%t/srv-secrets/josui/josui.env
 # The gateway token as a FILE, not an environment value (constitution P1):
@@ -26,12 +37,16 @@ EnvironmentFile=%t/srv-secrets/josui/josui.env
 # still in josui.env. josui-phone.container mounts the same file, so no ,Z.
 Environment=TRENTINA_MCP_TOKEN_FILE=/run/secrets/trentina-token
 Volume=%t/srv-secrets/josui/trentina-token:/run/secrets/trentina-token:ro
+# The supervisor's breaker limits.
+Environment=CLAUDE_SUPERVISOR_MAX_TOOL_CALLS=100000
+Environment=CLAUDE_SUPERVISOR_MAX_REPEAT=5
 # The developer image, as a worker with Remote Control on (developer >= 1.7.0):
-# one conversation in tmux `dev`, restarted if Claude Code exits. None of the
-# nested-podman flags the Vertex workers carry, and the SELinux label stays.
+# one conversation in tmux `dev`, restarted if Claude Code exits.
 # Attach: podman exec -it josui tmux attach -t dev
 Environment=JOSUI_MODE=worker
 Environment=JOSUI_RC=1
+# Git through the gateway's proxy, on the pod network.
+Environment=TRENTINA_GIT_URL=http://trentina:8019/proxy/git
 # RCS texts go to josui-phone.container, a separate session (Scott 2026-12-10,
 # restoring 2026-10-18): Prime is Remote Control only and never texts.
 Environment="JOSUI_NAME=Josui Prime"
@@ -39,6 +54,8 @@ Environment=JOSUI_WORKDIR=/home/podman/work
 Environment=XDG_RUNTIME_DIR=/run/agents
 Volume=%h/Projects/dolza-services/josui/config/identity:/etc/josui:ro,Z
 Volume=%h/Projects/dolza-services/josui/data/state:/home/podman:Z
+# Nested podman's storage, on disk beside the home rather than inside it.
+Volume=%h/Projects/dolza-services/josui/data/containers:/home/podman/.local/share/containers
 Volume=%h/Projects/dolza-services/josui/data/audit:/var/log/josui:Z
 Volume=%h/Projects/dolza-services/josui/data/josui-skills:/var/lib/josui/josui-skills:Z
 # Peer discovery, shared by every member of the pod.
