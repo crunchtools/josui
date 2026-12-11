@@ -20,6 +20,12 @@ Tmpfs=/tmp:rw,nosuid,size=1g
 NoNewPrivileges=true
 DropCapability=all
 EnvironmentFile=%t/srv-secrets/josui/josui.env
+# The gateway token as a FILE, not an environment value (constitution P1):
+# kv dolza/josui/trentina-token, delivered by srv-secrets@josui beside
+# josui.env. The entrypoint reads it, and it wins over any TRENTINA_MCP_TOKEN
+# still in josui.env. josui-phone.container mounts the same file, so no ,Z.
+Environment=TRENTINA_MCP_TOKEN_FILE=/run/secrets/trentina-token
+Volume=%t/srv-secrets/josui/trentina-token:/run/secrets/trentina-token:ro
 # The developer image, as a worker with Remote Control on (developer >= 1.7.0):
 # one conversation in tmux `dev`, restarted if Claude Code exits. None of the
 # nested-podman flags the Vertex workers carry, and the SELinux label stays.
