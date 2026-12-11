@@ -20,11 +20,10 @@ The notes below explain all of them.
 - `josui.container`: Josui Prime, a supervised worker (`JOSUI_MODE=worker`
   with `JOSUI_MATRIX_HOMESERVER`): `claude-agent run` holds its one
   conversation, reached by text, Remote Control and voice. Attach with
-  `podman exec -it josui claude-supervisor attach --rw` from outside tmux. SELinux labels stay on: its
-  own mounts are private (`:Z`), and the two shared directories carry the
-  shared label (`:z`). Measured 2026-11-14: Prime, confined as `container_t`,
-  and the label-disabled Vertex workers connect to each other's sockets in both
-  directions. There is no container socket in it (constitution). Prime directs
+  `podman exec -it josui claude-supervisor attach --rw` from outside tmux. It runs sdlc like a
+  seat (Scott 2026-11-28), so it carries the Vertex workers' nested-podman
+  flags and runs with its SELinux label disabled. There is no container socket
+  in it (constitution). Prime directs
   the workers by message, and systemd keeps them running.
 - `vertex@.container`: Vertex worker N (`vertex@1` … `vertex@4`). Attach with
   `podman exec -it vertexN tmux attach -t dev`. It needs

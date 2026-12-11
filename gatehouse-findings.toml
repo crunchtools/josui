@@ -29,3 +29,27 @@ file = "deploy/dolza/josui-phone.container"
 evidence = "SecurityLabelDisable=true"
 status = "not-a-bug"
 reason = "The phone session shares Prime's home directory, which josui.container also mounts with SecurityLabelDisable=true. A private :Z relabel from either container would lock the other out of the shared state, so both run unlabeled; isolation comes from the rootless user namespace, NoNewPrivileges and DropCapability=all."
+
+[[findings]]
+agent = "bugs"
+category = "bug"
+file = "deploy/dolza/josui.container"
+evidence = "AddCapability=setuid setgid sys_chroot chown setfcap"
+status = "not-a-bug"
+reason = "This unit is a copy of what Dolza runs, and Prime runs sdlc like a seat (Scott 2026-11-28). Nested rootless podman needs exactly the set the developer and Max seats carry (measured, developer README): these five capabilities, /dev/fuse, unmasked /proc and no SELinux label, since container_t cannot run a nested runtime. Isolation is the rootless user namespace with every other capability dropped, and the label also has to stay off because josui-phone.container shares this home."
+
+[[findings]]
+agent = "security"
+category = "security"
+file = "deploy/dolza/josui.container"
+evidence = "SecurityLabelDisable=true"
+status = "not-a-bug"
+reason = "This unit is a copy of what Dolza runs, and Prime runs sdlc like a seat (Scott 2026-11-28). Nested rootless podman needs exactly the set the developer and Max seats carry (measured, developer README): these five capabilities, /dev/fuse, unmasked /proc and no SELinux label, since container_t cannot run a nested runtime. Isolation is the rootless user namespace with every other capability dropped, and the label also has to stay off because josui-phone.container shares this home."
+
+[[findings]]
+agent = "constitution"
+category = "constitution"
+file = "deploy/dolza/josui.container"
+evidence = "AddCapability=setuid setgid sys_chroot chown setfcap\nSecurityLabelDisable=true\nUnmask=/proc/*\nAddDevice=/dev/fuse"
+status = "not-a-bug"
+reason = "This unit is a copy of what Dolza runs, and Prime runs sdlc like a seat (Scott 2026-11-28). Nested rootless podman needs exactly the set the developer and Max seats carry (measured, developer README): these five capabilities, /dev/fuse, unmasked /proc and no SELinux label, since container_t cannot run a nested runtime. Isolation is the rootless user namespace with every other capability dropped, and the label also has to stay off because josui-phone.container shares this home."
