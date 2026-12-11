@@ -28,7 +28,7 @@ category = "security"
 file = "deploy/dolza/josui-phone.container"
 evidence = "SecurityLabelDisable=true"
 status = "not-a-bug"
-reason = "The phone session shares Prime's home directory, which josui.container also mounts with SecurityLabelDisable=true. A private :Z relabel from either container would lock the other out of the shared state, so both run unlabeled; isolation comes from the rootless user namespace, NoNewPrivileges and DropCapability=all."
+reason = "The phone session shares Prime's home directory. Both containers run with SecurityLabelDisable=true, so SELinux labels do not gate access to that shared state; the phone mounts it without :Z, so it never relabels Prime's state. Isolation comes from the rootless user namespace, NoNewPrivileges and DropCapability=all."
 
 [[findings]]
 agent = "bugs"
