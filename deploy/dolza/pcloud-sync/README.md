@@ -1,8 +1,8 @@
 # pcloud-sync: Dolza's ~/Projects backup
 
 The one-way backup of `~/Projects` to
-`pcloud:Backups/Servers/dolza.dc2.crunchtools.com/Projects`, run by
-`pcloud-sync.timer` in Scott's user systemd. These are the source copies.
+`pcloud:Backups/Servers/<fqdn>/Projects` (the host's `hostname -f`), run by
+`pcloud-sync.timer` in the user systemd. These are the source copies.
 Install them on Dolza by hand:
 
     install -m 0755 pcloud-sync ~/.local/bin/pcloud-sync

@@ -1,13 +1,19 @@
 #!/usr/bin/bash
-# Dolza: ONE-WAY backup of ~/Projects -> pcloud:Backups/Servers/dolza.dc2.crunchtools.com/Projects
+# Dolza: ONE-WAY backup of ~/Projects -> pcloud:Backups/Servers/<fqdn>/Projects
 # Mirrors breetai (RT#1608). Not a sync, not a symlink: git worktrees stay on
 # local disk; nothing is ever edited on the pCloud side. A file deleted or
 # overwritten locally is preserved under Projects-deleted/<date>/ for recovery.
 export RCLONE_CONFIG="$HOME/.config/rclone/rclone.conf"
-exec 9>"${XDG_RUNTIME_DIR:-/tmp}/pcloud-sync.lock"
+# The lock lives in the private runtime dir only: a /tmp fallback is a
+# predictable path another user could plant a symlink at.
+[ -n "$XDG_RUNTIME_DIR" ] || { echo "pcloud-sync: XDG_RUNTIME_DIR is unset" >&2; exit 1; }
+exec 9>"$XDG_RUNTIME_DIR/pcloud-sync.lock"
 flock -n 9 || { echo "pcloud-sync already running"; exit 0; }
 filters="$HOME/.config/rclone/filter.txt"
-backup="pcloud:Backups/Servers/dolza.dc2.crunchtools.com"
+fqdn=$(hostname -f)
+# A short or empty name would start a fresh copy beside the real one.
+case "$fqdn" in *.*) ;; *) echo "pcloud-sync: hostname -f gave '$fqdn', not a FQDN" >&2; exit 1;; esac
+backup="pcloud:Backups/Servers/$fqdn"
 echo "== Projects (backup)"
 rclone sync "$HOME/Projects" "$backup/Projects" \
     --backup-dir "$backup/Projects-deleted/$(date +%F)" \
