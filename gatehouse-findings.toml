@@ -53,3 +53,11 @@ file = "deploy/dolza/josui.container"
 evidence = "AddCapability=setuid setgid sys_chroot chown setfcap\nSecurityLabelDisable=true\nUnmask=/proc/*\nAddDevice=/dev/fuse"
 status = "not-a-bug"
 reason = "This unit is a copy of what Dolza runs, and Prime runs sdlc like a seat (Scott 2026-11-28). Nested rootless podman needs exactly the set the developer and Max seats carry (measured, developer README): these five capabilities, /dev/fuse, unmasked /proc and no SELinux label, since container_t cannot run a nested runtime. Isolation is the rootless user namespace with every other capability dropped, and the label also has to stay off because josui-phone.container shares this home."
+
+[[findings]]
+agent = "constitution"
+category = "constitution"
+file = "deploy/dolza/agents-ssh/josui-config"
+evidence = "Host gloval exedore dolza breetai\n  ProxyCommand none"
+status = "not-a-bug"
+reason = "A3 is about the outside world; these are the fleet's own four hosts over WireGuard, Prime's documented fallback into the host (README), which exists for when the gateway is down, so sending it through the gateway would defeat it. This restores what Prime had before claude 1.30's seat drop-in captured it; the seats still go through the gateway (a2582)."
