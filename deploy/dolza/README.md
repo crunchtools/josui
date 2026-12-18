@@ -24,7 +24,11 @@ The notes below explain all of them.
   seat (Scott 2026-11-28), so it carries the Vertex workers' nested-podman
   flags and runs with its SELinux label disabled. There is no container socket
   in it (constitution). Prime directs
-  the workers by message, and systemd keeps them running.
+  the workers by message, and systemd keeps them running. Its ssh config is
+  its own, `agents-ssh/josui-config` (copy it to
+  `~/Projects/dolza-services/agents-ssh/` before restarting): direct to the
+  four hosts rather than through the gateway proxy the image gives every seat,
+  with the seats' shared `config` included for everything else (a2582).
 - `josui-phone.container`: Josui Phone, the separate session Scott texts (RCS
   through Matrix). It has the same identity and home as Prime but its own
   conversation, and it shares Prime's network namespace so the gateway gives it

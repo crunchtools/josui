@@ -1,0 +1,14 @@
+# Josui Prime's ssh config (a2582). Prime reaches the four hosts directly,
+# not through the gateway's ssh egress: the claude image's
+# /etc/ssh/ssh_config.d/40-claude-seat-ssh.conf gives these aliases a gateway
+# ProxyCommand for every container, seats and Prime alike, and ssh takes the
+# first value it reads, so this file, read first as ~/.ssh/config, wins.
+#
+# Everything else comes from the seats' shared config, mounted beside this one
+# at /etc/josui-ssh/agents-config, so the real addresses live in one host file.
+# Dolza's copy is ~/Projects/dolza-services/agents-ssh/josui-config. It holds
+# nothing private.
+Host gloval exedore dolza breetai
+  ProxyCommand none
+Host *
+Include /etc/josui-ssh/agents-config
