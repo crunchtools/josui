@@ -20,9 +20,9 @@ Tmpfs=/tmp:rw,nosuid,size=1g
 Tmpfs=/run/agents:rw,nosuid,mode=1777
 # Peer discovery and messaging with Prime and the seats (Scott 2026-12-10:
 # the two sessions must be able to talk when needed).
-Volume=%h/Projects/dolza-services/agents/sessions:/home/podman/.claude/sessions:z
-Volume=%h/Projects/dolza-services/agents/run/cc-socks:/run/agents/cc-socks:z
-Volume=%h/Projects/dolza-services/agents/machine-id:/etc/machine-id:ro,z
+Volume=%h/.srv/agents/sessions:/home/podman/.claude/sessions:z
+Volume=%h/.srv/agents/run/cc-socks:/run/agents/cc-socks:z
+Volume=%h/.srv/agents/machine-id:/etc/machine-id:ro,z
 EnvironmentFile=%t/srv-secrets/josui/josui.env
 # The gateway token as a file, the same one josui.container mounts.
 Environment=TRENTINA_MCP_TOKEN_FILE=/run/secrets/trentina-token
@@ -35,17 +35,17 @@ Environment=XDG_RUNTIME_DIR=/run/agents
 Environment=JOSUI_MATRIX_HOMESERVER=http://trentina:8019/matrix
 Environment=JOSUI_MATRIX_ALLOW=<owner's RCS puppet id, from gloval's josui.env>
 Volume=%t/srv-secrets/josui/matrix-token:/etc/josui-matrix/token:ro
-Volume=%h/Projects/dolza-services/josui/config/identity:/etc/josui:ro
+Volume=%h/.srv/josui/config/identity:/etc/josui:ro
 Volume=%t/gatehouse-josui.env:/etc/josui/mcp-env/gatehouse.env:ro
-Volume=%h/Projects/dolza-services/josui/data/state:/home/podman
-Volume=%h/Projects/dolza-services/josui/data/phone-config:/home/podman/.config/josui
-Volume=%h/Projects/dolza-services/josui/data/audit-phone:/var/log/josui
-Volume=%h/Projects/dolza-services/josui/data/josui-skills:/var/lib/josui/josui-skills:ro
-Volume=%h/Projects/dolza-services/agents/developer-identity/30-statusline.json:/etc/claude-code/managed-settings.d/30-statusline.json:ro
+Volume=%h/.srv/josui/data/state:/home/podman
+Volume=%h/.srv/josui/data/phone-config:/home/podman/.config/josui
+Volume=%h/.srv/josui/data/audit-phone:/var/log/josui
+Volume=%h/.srv/josui/data/josui-skills:/var/lib/josui/josui-skills:ro
+Volume=%h/.srv/agents/developer-identity/30-statusline.json:/etc/claude-code/managed-settings.d/30-statusline.json:ro
 PodmanArgs=--memory=2g --memory-swap=2g
 
 [Service]
-ExecStartPre=/usr/bin/mkdir -p %h/Projects/dolza-services/josui/data/audit-phone
+ExecStartPre=/usr/bin/mkdir -p %h/.srv/josui/data/audit-phone
 Restart=always
 RestartSec=10
 

@@ -8,7 +8,7 @@ Description=Commit Trentina config changes to git
 Documentation=https://github.com/crunchtools/trentina/blob/main/docs/operator.md
 
 [Path]
-PathChanged=%h/srv/trentina/live/profiles.yaml
+PathChanged=%h/{{ services_dir }}/trentina/live/profiles.yaml
 # Twenty, not five: systemd watches the containing directory and one write
 # touches it three times (candidate, staging file, atomic replace). Exceeding
 # the limit fails the path unit rather than pacing it.

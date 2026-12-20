@@ -6,7 +6,7 @@
 #
 # Everything else comes from the seats' shared config, mounted beside this one
 # at /etc/josui-ssh/agents-config, so the real addresses live in one host file.
-# Dolza's copy is ~/Projects/dolza-services/agents-ssh/josui-config. It holds
+# Dolza's copy is ~/.srv/agents-ssh/josui-config. It holds
 # nothing private.
 Host gloval exedore dolza breetai
   ProxyCommand none

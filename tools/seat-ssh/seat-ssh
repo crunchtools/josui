@@ -34,20 +34,20 @@
 # that cannot be reached is reported and skipped; run again when it is up.
 #
 #   SEAT_SSH_PUBKEYS  directory of <seat>.pub (default
-#                     ~/Projects/dolza-services/agents-ssh/pubkeys)
+#                     ~/.srv/agents-ssh/pubkeys)
 #   SEAT_SSH_HOSTS    newline-separated name|how|file entries replacing the
 #                     four hosts below (how is an ssh command, or "local");
 #                     names must be gloval, exedore, breetai, dolza
 #   SEAT_SSH_PINS     the pin table, <gateway> <target> <from> per line,
 #                     tab-separated (default
-#                     ~/Projects/dolza-services/agents-ssh/ssh-from.tsv). The
+#                     ~/.srv/agents-ssh/ssh-from.tsv). The
 #                     host provides it: the addresses are private and never in
 #                     this repo (ssh-from.tsv.example beside this script). A
 #                     grant refuses without it, or without a row it needs.
 set -uo pipefail
 
-pubkeys=${SEAT_SSH_PUBKEYS:-$HOME/Projects/dolza-services/agents-ssh/pubkeys}
-pins_file=${SEAT_SSH_PINS:-$HOME/Projects/dolza-services/agents-ssh/ssh-from.tsv}
+pubkeys=${SEAT_SSH_PUBKEYS:-$HOME/.srv/agents-ssh/pubkeys}
+pins_file=${SEAT_SSH_PINS:-$HOME/.srv/agents-ssh/ssh-from.tsv}
 # host  how Scott reaches it  whose authorized_keys
 if [ -n "${SEAT_SSH_HOSTS:-}" ]; then
   mapfile -t hosts <<< "$SEAT_SSH_HOSTS"

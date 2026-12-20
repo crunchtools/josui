@@ -8,7 +8,7 @@ Pod=agents.pod
 ReadOnly=true
 {% if seat_tmp == 'disk' %}
 # /tmp on disk, not tmpfs: a tmpfs counts against the 4g memory cap (Scott 2026-11-28)
-Volume=%h/Projects/{{ seat_services }}/{{ seat_max_prefix }}%i/data/tmp:/tmp
+Volume=%h/{{ seat_services }}/{{ seat_max_prefix }}%i/data/tmp:/tmp
 {% else %}
 Tmpfs=/tmp:rw,nosuid,size=2g
 {% endif %}
@@ -37,25 +37,25 @@ Environment=TRENTINA_GIT_URL=https://trentina.crunchtools.com/proxy/git
 {% endif %}
 Environment=JOSUI_PERMISSION_MODE=bypassPermissions
 Environment=XDG_RUNTIME_DIR=/run/agents
-Volume=%h/Projects/{{ seat_services }}/agents/developer-identity:/etc/josui:ro
+Volume=%h/{{ seat_services }}/agents/developer-identity:/etc/josui:ro
 {{ seat_max_gatehouse_volume | trim }}
 Volume={{ seat_skills_dir }}:/var/lib/josui/josui-skills:ro
-Volume=%h/Projects/{{ seat_services }}/{{ seat_max_prefix }}%i/data/state:/home/podman
-Volume=%h/Projects/{{ seat_services }}/{{ seat_max_prefix }}%i/data/containers:/home/podman/.local/share/containers
-Volume=%h/Projects/{{ seat_services }}/{{ seat_max_prefix }}%i/data/audit:/var/log/josui
+Volume=%h/{{ seat_services }}/{{ seat_max_prefix }}%i/data/state:/home/podman
+Volume=%h/{{ seat_services }}/{{ seat_max_prefix }}%i/data/containers:/home/podman/.local/share/containers
+Volume=%h/{{ seat_services }}/{{ seat_max_prefix }}%i/data/audit:/var/log/josui
 # The work tree lives under ~/Projects so it is backed up with the rest.
 Volume=%h/Projects/{{ seat_work_max }}%i:/home/podman/work
-Volume=%h/Projects/{{ seat_services }}/agents/sessions:/home/podman/.claude/sessions
+Volume=%h/{{ seat_services }}/agents/sessions:/home/podman/.claude/sessions
 Tmpfs=/run/agents:rw,nosuid,mode=1777
-Volume=%h/Projects/{{ seat_services }}/agents/run/cc-socks:/run/agents/cc-socks
-Volume=%h/Projects/{{ seat_services }}/agents/machine-id:/etc/machine-id:ro
+Volume=%h/{{ seat_services }}/agents/run/cc-socks:/run/agents/cc-socks
+Volume=%h/{{ seat_services }}/agents/machine-id:/etc/machine-id:ro
 PodmanArgs=--memory=4g --memory-swap=4g
 # Its own ssh key (OpenBao kv {{ seat_host }}/ssh-{{ seat_max_prefix }}%i) and the shared ssh config and
 # known_hosts; the entrypoint copies them to tmpfs (constitution 3.0.0).
 Environment=JOSUI_SSH_DIR=/etc/josui-ssh
 Volume=%t/srv-secrets/ssh-{{ seat_max_prefix }}%i/id_ed25519:/etc/josui-ssh/id_ed25519:ro
-Volume=%h/Projects/{{ seat_services }}/agents-ssh/config:/etc/josui-ssh/config:ro
-Volume=%h/Projects/{{ seat_services }}/agents-ssh/known_hosts:/etc/josui-ssh/known_hosts:ro
+Volume=%h/{{ seat_services }}/agents-ssh/config:/etc/josui-ssh/config:ro
+Volume=%h/{{ seat_services }}/agents-ssh/known_hosts:/etc/josui-ssh/known_hosts:ro
 
 [Service]
 {% if seat_max_service_pre | trim %}

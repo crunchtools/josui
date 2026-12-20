@@ -2,7 +2,7 @@
 # container, started at boot through the quadlet instance symlinks.
 seat_host: breetai
 seat_host_title: Breetai
-seat_services: breetai-services
+seat_services: Projects/breetai-services
 seat_work_max: breetai-max
 seat_work_vertex: breetai-vertex
 seat_max_prefix: bmax

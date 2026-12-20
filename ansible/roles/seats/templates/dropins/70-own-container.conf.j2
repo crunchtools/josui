@@ -37,7 +37,7 @@ Annotation=io.crunchtools.seat-index=%i
 # The hook (timeout 150 s, the load's worst case 80 s inside it), then the
 # ExecStartPost --verify.
 TimeoutStartSec=240
-ExecStartPre=/usr/bin/mkdir -p %h/Projects/{{ seat_services }}/agents/sessions %h/Projects/{{ seat_services }}/agents/run/cc-socks
+ExecStartPre=/usr/bin/mkdir -p %h/{{ seat_services }}/agents/sessions %h/{{ seat_services }}/agents/run/cc-socks
 # Its own registry GC domain. Housekeeping: "-", a failure never keeps the
 # seat down.
 ExecStartPre=-%h/.local/libexec/agents-registry-gc {{ item.container }}%i pre
