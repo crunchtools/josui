@@ -42,8 +42,8 @@ class HostOpenTest(unittest.TestCase):
         self.env.start()
         self.which = mock.patch.object(self.ho.shutil, "which", side_effect=lambda name: f"/usr/bin/{name}")
         self.which.start()
-        self.run = mock.patch.object(self.ho.subprocess, "run")
-        self.calls = self.run.start()
+        self.run_patch = mock.patch.object(self.ho.subprocess, "run")
+        self.calls = self.run_patch.start()
         self.calls.return_value = subprocess.CompletedProcess([], 0, b"ok\n", b"")
 
     def tearDown(self) -> None:
