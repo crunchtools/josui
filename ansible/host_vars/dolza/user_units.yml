@@ -1,4 +1,6 @@
 host_label: dolza
+# host-open: Dolza's seats' links open on breetai, where Scott is (2026-12-20).
+host_open_target: breetai
 services_dir: .srv
 
 # srv-secrets@ instances wanted by default.target; every other instance is

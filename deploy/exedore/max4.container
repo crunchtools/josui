@@ -9,6 +9,9 @@ Description=Max seat 4 (Claude Code worker, Remote Control)
 Wants=network-online.target
 After=network-online.target
 RequiresMountsFor=/var/mnt/onsite
+# host-open makes /run/host-open; Wants=, so the seat starts without it.
+Wants=host-open.socket
+After=host-open.socket
 
 [Container]
 Image=quay.io/crunchtools/claude:latest
@@ -38,6 +41,8 @@ Environment=TRENTINA_MCP_URL=https://trentina.crunchtools.com/gateway/exedore-ma
 Environment=TRENTINA_GIT_URL=https://trentina.crunchtools.com/proxy/git
 Environment=NO_PROXY=127.0.0.1,localhost,::1
 Volume=/srv/max-shared/identity:/etc/josui:ro
+# host-open: this seat's xdg-open writes links here (tools/host-open).
+Volume=/run/host-open:/run/host-open
 Volume=/srv/max-shared/identity/30-statusline.json:/etc/claude-code/managed-settings.d/30-statusline.json:ro
 Volume=/srv/max4/data/state:/home/podman
 Volume=/var/mnt/onsite/seats/max4/containers:/home/podman/.local/share/containers

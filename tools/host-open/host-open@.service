@@ -1,0 +1,13 @@
+[Unit]
+Description=host-open request from a seat
+CollectMode=inactive-or-failed
+
+[Service]
+# HOST_OPEN_TARGET: local, or the ssh host to forward to (its forced command
+# runs `host-open receive`). HOST_OPEN_SSH_KEY: that key, when not the default.
+EnvironmentFile=-%h/.config/host-open/env
+ExecStart=%h/.local/bin/host-open serve
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+TimeoutStartSec=45

@@ -9,7 +9,8 @@
     state: directory
     mode: '0755'
   loop: >-
-    {{ [user_units_dir ~ '/default.target.wants', user_units_dir ~ '/timers.target.wants']
+    {{ [user_units_dir ~ '/default.target.wants', user_units_dir ~ '/timers.target.wants',
+        user_units_dir ~ '/sockets.target.wants']
        + ((user_units_shared_files + user_units_host_files) | map(attribute='path') | map('dirname') | list)
        | unique }}
 
@@ -46,3 +47,10 @@
     dest: "{{ ansible_env_home }}/{{ user_units_dir }}/timers.target.wants/{{ item }}.timer"
     state: link
   loop: "{{ user_units_shared_timers + user_units_host_timers }}"
+
+- name: Link sockets into sockets.target.wants
+  ansible.builtin.file:
+    src: "{{ ansible_env_home }}/{{ user_units_dir }}/{{ item }}.socket"
+    dest: "{{ ansible_env_home }}/{{ user_units_dir }}/sockets.target.wants/{{ item }}.socket"
+    state: link
+  loop: "{{ user_units_shared_sockets }}"

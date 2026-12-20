@@ -1,4 +1,6 @@
 host_label: breetai
+# host-open: breetai is the machine Scott is at: its seats' links open here.
+host_open_target: local
 services_dir: srv
 
 user_units_secrets_instances: [gatehouse]

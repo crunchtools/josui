@@ -1,0 +1,194 @@
+#!/usr/bin/env python3
+"""host-open -- open a seat's web links in the browser of the machine Scott is at.
+
+  host-open serve      one request from a seat, on stdin (host-open@.service)
+  host-open receive    one request forwarded by another host (ssh forced command)
+
+A seat has no browser and no network route out of its container. Its xdg-open
+(crunchtools/claude, /usr/libexec/claude-seat/xdg-open) writes one JSON line,
+{"seat": "Dolza 2 - Max", "urls": [...]}, to the socket its quadlet mounts at
+/run/host-open; host-open.socket on the host accepts it and starts `serve`.
+
+`serve` checks the request, then either opens the links here or passes the
+same line on to HOST_OPEN_TARGET over ssh, where a forced command runs
+`receive` and opens them. Breetai opens locally; Dolza and Exedore forward to
+breetai (Scott, 2026-12-20: always open on the machine he is at). Changing
+where a host's links land is one line in ~/.config/host-open/env.
+
+Any http or https link is allowed (Scott, 2026-12-20): this is xdg-open for
+every agent, not a checklist allowlist. What guards it instead: no other
+scheme, no link that could read as a browser flag, at most MAX_URLS per call
+and RATE_LINKS per minute per host, a desktop notification naming the seat,
+and a journal line for every link opened.
+
+The reply is one line: "ok", or the reason it was refused.
+"""
+
+from __future__ import annotations
+
+import fcntl
+import json
+import os
+import shlex
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+from urllib.parse import urlsplit
+
+MAX_REQUEST = 128 * 1024
+MAX_URLS = 20
+MAX_URL_LEN = 4096
+MAX_SEAT_LEN = 64
+RATE_LINKS = 30
+RATE_WINDOW = 60
+SSH_TIMEOUT = 20
+DEFAULT_BROWSER = "google-chrome-stable --new-window"
+
+
+class Refused(Exception):
+    """A request host-open will not open; the message goes back to the seat."""
+
+
+def parse(line: bytes) -> dict:
+    """The checked request, or Refused saying why."""
+    if len(line) > MAX_REQUEST:
+        raise Refused("request too large")
+    try:
+        request = json.loads(line)
+    except ValueError:
+        raise Refused("not a JSON request") from None
+    if not isinstance(request, dict):
+        raise Refused("not a JSON object")
+    seat, urls = request.get("seat"), request.get("urls")
+    if not isinstance(seat, str) or not 0 < len(seat) <= MAX_SEAT_LEN or not seat.isprintable():
+        raise Refused("bad seat name")
+    if not isinstance(urls, list) or not 0 < len(urls) <= MAX_URLS:
+        raise Refused(f"between 1 and {MAX_URLS} links")
+    for url in urls:
+        check(url)
+    via = request.get("via", [])
+    if not isinstance(via, list) or len(via) > 3 or not all(isinstance(h, str) and h.isprintable() for h in via):
+        raise Refused("bad forwarding path")
+    return {"seat": seat, "urls": urls, "via": via}
+
+
+def check(url: object) -> None:
+    if not isinstance(url, str) or len(url) > MAX_URL_LEN:
+        raise Refused("bad link")
+    if any(ord(c) < 0x21 or c == "\x7f" for c in url):
+        raise Refused("link contains whitespace or control characters")
+    parts = urlsplit(url)
+    if parts.scheme.lower() not in ("http", "https") or not parts.netloc:
+        raise Refused("only http and https links")
+
+
+def runtime_dir() -> Path:
+    return Path(os.environ.get("XDG_RUNTIME_DIR") or "/run") / "host-open"
+
+
+def take_rate(count: int) -> None:
+    """Count count links against this host's budget, or Refused when it is spent."""
+    state = runtime_dir() / "rate.json"
+    state.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with open(state, "a+", encoding="utf-8") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        handle.seek(0)
+        try:
+            stamps = [t for t in json.loads(handle.read() or "[]") if isinstance(t, (int, float))]
+        except ValueError:
+            stamps = []
+        now = time.time()
+        stamps = [t for t in stamps if now - t < RATE_WINDOW]
+        if len(stamps) + count > RATE_LINKS:
+            raise Refused(f"rate limited: {RATE_LINKS} links a minute")
+        handle.seek(0)
+        handle.truncate()
+        handle.write(json.dumps(stamps + [now] * count))
+
+
+def log(request: dict, where: str) -> None:
+    path = " via ".join([request["seat"], *request["via"]])
+    for url in request["urls"]:
+        print(f"host-open: {path} -> {where}: {url}", file=sys.stderr)
+
+
+def notify(request: dict) -> None:
+    """Best effort: a desktop notification saying which seat opened what."""
+    if not shutil.which("notify-send"):
+        return
+    hosts = sorted({urlsplit(u).hostname or "?" for u in request["urls"]})
+    body = f"{len(request['urls'])} link(s): {', '.join(hosts)}"
+    subprocess.run(["notify-send", "-a", "host-open", f"{request['seat']} opened", body],
+                   check=False, timeout=10, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def open_here(request: dict) -> None:
+    """Every link as a tab of one new window, outside this short-lived unit."""
+    browser = shlex.split(os.environ.get("HOST_OPEN_BROWSER") or DEFAULT_BROWSER)
+    # "--" ends Chrome's switches, so nothing after it is read as a flag.
+    argv = [*browser, "--", *request["urls"]]
+    # A transient unit of the user manager carries the desktop's DISPLAY and
+    # WAYLAND_DISPLAY, and outlives this connection's service. With no user
+    # manager to reach, start the browser in a session of its own instead.
+    started = shutil.which("systemd-run") and subprocess.run(
+        ["systemd-run", "--user", "--collect", "--quiet", "--", *argv],
+        check=False, timeout=30, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    ).returncode == 0
+    if not started:
+        try:
+            subprocess.Popen(argv, start_new_session=True, stdin=subprocess.DEVNULL,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except OSError as exc:
+            raise Refused(f"browser did not start: {exc.strerror}") from None
+    notify(request)
+
+
+def forward(request: dict, target: str) -> None:
+    """The request to target's `host-open receive`, over its forced-command key."""
+    hop = dict(request, via=[*request["via"], os.uname().nodename])
+    argv = ["ssh", "-T", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10"]
+    if key := os.environ.get("HOST_OPEN_SSH_KEY"):
+        argv += ["-o", "IdentitiesOnly=yes", "-i", key]
+    argv += [target, "host-open", "receive"]
+    try:
+        done = subprocess.run(argv, input=json.dumps(hop).encode() + b"\n",
+                              capture_output=True, timeout=SSH_TIMEOUT, check=False)
+    except subprocess.TimeoutExpired:
+        raise Refused(f"{target} did not answer") from None
+    reply = done.stdout.decode(errors="replace").strip().splitlines()
+    if not reply or reply[0] != "ok":
+        raise Refused(f"{target}: {reply[0] if reply else 'no reply (ssh exit %d)' % done.returncode}")
+
+
+def handle(line: bytes, receiving: bool) -> str:
+    try:
+        request = parse(line)
+        target = "" if receiving else os.environ.get("HOST_OPEN_TARGET", "").strip()
+        if target and target != "local":
+            forward(request, target)
+            log(request, target)
+        else:
+            take_rate(len(request["urls"]))
+            open_here(request)
+            log(request, "browser")
+    except Refused as exc:
+        print(f"host-open: refused: {exc}", file=sys.stderr)
+        return str(exc)
+    return "ok"
+
+
+def main(argv: list[str]) -> int:
+    if argv not in (["serve"], ["receive"]):
+        print(__doc__.strip(), file=sys.stderr)
+        return 1
+    line = sys.stdin.buffer.readline(MAX_REQUEST + 1)
+    reply = handle(line, receiving=argv == ["receive"])
+    sys.stdout.write(reply + "\n")
+    sys.stdout.flush()
+    return 0 if reply == "ok" else 4
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
