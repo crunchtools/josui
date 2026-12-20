@@ -6,10 +6,13 @@ you change the other.
 
 from __future__ import annotations
 
+import contextlib
 import importlib.machinery
+import io
 import importlib.util
 import json
 import os
+import re
 import subprocess
 import tempfile
 import unittest
@@ -84,6 +87,20 @@ class HostOpenTest(unittest.TestCase):
         with mock.patch.dict(os.environ, {"HOST_OPEN_TARGET": "breetai"}):
             self.assertIn("rate limited", self.ho.handle(line(), receiving=False))
 
+    def test_a_silent_or_hung_target_is_refused_with_a_reason(self) -> None:
+        with mock.patch.dict(os.environ, {"HOST_OPEN_TARGET": "breetai"}):
+            self.calls.return_value = subprocess.CompletedProcess([], 255, b"", b"")
+            self.assertIn("ssh exit 255", self.ho.handle(line(), receiving=False))
+            self.calls.side_effect = subprocess.TimeoutExpired("ssh", 20)
+            self.assertIn("did not answer", self.ho.handle(line(), receiving=False))
+
+    def test_the_journal_gets_the_host_never_the_path(self) -> None:
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            self.ho.handle(line(urls=["https://idp.example.com/auth?code=secret"]), receiving=False)
+        self.assertIn("https://idp.example.com", err.getvalue())
+        self.assertNotIn("secret", err.getvalue())
+
     def test_receive_always_opens_here_so_forwards_cannot_loop(self) -> None:
         with mock.patch.dict(os.environ, {"HOST_OPEN_TARGET": "dolza"}):
             self.assertEqual(self.ho.handle(line(via=["dolza"]), receiving=True), "ok")
@@ -126,6 +143,36 @@ class WiringTest(unittest.TestCase):
             with self.subTest(seat=seat.name):
                 self.assertIn("Wants=host-open.socket", text)
                 self.assertRegex(text, r"\nVolume=(%t|/run)/host-open:/run/host-open\n")
+
+    def test_only_the_seats_uids_can_reach_the_socket(self) -> None:
+        unit = (ROOT / "tools/host-open/host-open.socket").read_text()
+        self.assertIn("SocketMode=0600", unit)
+        exedore = (ROOT / "deploy/exedore/host-open.socket.d/seats.conf").read_text()
+        (acl,) = re.findall(r"setfacl -m (\S+) ", exedore)
+        granted = {int(entry.split(":")[1]) for entry in acl.split(",")}
+        quadlets = "".join(q.read_text() for q in (ROOT / "deploy/exedore").glob("max[0-9].container"))
+        mapped = {int(start) + 1000 for start in re.findall(r"\nUIDMap=0:(\d+):", quadlets)}
+        self.assertEqual(len(mapped), 4)
+        self.assertEqual(granted, mapped)
+
+    def test_every_host_renders_and_enables_the_socket(self) -> None:
+        shared = (ROOT / "ansible/group_vars/agent_hosts/user_units.yml").read_text()
+        self.assertIn("user_units_shared_sockets: [host-open]", shared)
+        for name in (
+            "host-open.socket",
+            "host-open@.service",
+            ".local/bin/host-open",
+            ".config/host-open/env",
+        ):
+            self.assertIn(name, shared)
+        tasks = (ROOT / "ansible/roles/user_units/tasks/main.yml").read_text()
+        self.assertIn("sockets.target.wants/{{ item }}.socket", tasks)
+        for host in ("breetai", "dolza"):
+            with self.subTest(host=host):
+                self.assertRegex(
+                    (ROOT / f"ansible/host_vars/{host}/user_units.yml").read_text(),
+                    r"\nhost_open_target: \S+\n",
+                )
 
     def test_the_tool_files_carry_no_jinja(self) -> None:
         # Ansible renders them as templates straight from tools/host-open.

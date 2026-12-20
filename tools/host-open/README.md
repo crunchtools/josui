@@ -17,10 +17,11 @@ Breetai opens locally. Dolza and Exedore forward to breetai. To move where a
 host's links land, change `HOST_OPEN_TARGET` in `~/.config/host-open/env`
 (`host_open_target` in its Ansible host_vars).
 
-Any http or https link is allowed. What guards it: no other scheme, nothing
+Only the seats' uid can reach the socket (0600; on Exedore, each seat's mapped
+uid gets an ACL entry through a drop-in). Any http or https link is allowed. What guards it: no other scheme, nothing
 that could read as a browser flag, 20 links per call and 30 a minute per
 opening host, a desktop notification naming the seat, and one journal line per
-link (`journalctl --user -t host-open` or `-u 'host-open@*'`).
+link, scheme and host only (`journalctl --user -t host-open` or `-u 'host-open@*'`).
 
 ## Install
 
@@ -35,6 +36,7 @@ restart, which the playbook holds for an operator.
 ```
 install -D -m 0755 tools/host-open/host-open /root/.local/bin/host-open
 install -m 0644 tools/host-open/host-open.socket tools/host-open/host-open@.service /etc/systemd/system/
+install -D -m 0644 deploy/exedore/host-open.socket.d/seats.conf /etc/systemd/system/host-open.socket.d/seats.conf
 install -D -m 0600 /dev/stdin /root/.config/host-open/env <<'EOF'
 HOST_OPEN_TARGET=breetai
 HOST_OPEN_SSH_KEY=/root/.ssh/host-open

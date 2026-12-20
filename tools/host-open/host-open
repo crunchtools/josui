@@ -19,7 +19,7 @@ Any http or https link is allowed (Scott, 2026-12-20): this is xdg-open for
 every agent, not a checklist allowlist. What guards it instead: no other
 scheme, no link that could read as a browser flag, at most MAX_URLS per call
 and RATE_LINKS per minute per host, a desktop notification naming the seat,
-and a journal line for every link opened.
+and a journal line for every link opened (scheme and host, never the path).
 
 The reply is one line: "ok", or the reason it was refused.
 """
@@ -109,9 +109,11 @@ def take_rate(count: int) -> None:
 
 
 def log(request: dict, where: str) -> None:
+    """Scheme and host only: a path or query can carry a token (OAuth links)."""
     path = " via ".join([request["seat"], *request["via"]])
     for url in request["urls"]:
-        print(f"host-open: {path} -> {where}: {url}", file=sys.stderr)
+        parts = urlsplit(url)
+        print(f"host-open: {path} -> {where}: {parts.scheme}://{parts.hostname}", file=sys.stderr)
 
 
 def notify(request: dict) -> None:
