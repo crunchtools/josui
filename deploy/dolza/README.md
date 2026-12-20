@@ -74,10 +74,13 @@ The notes below explain all of them.
   own review prompts, so under block this route currently refuses every
   review and Vertex-seat pushes stop at the Gatehouse gate.
 - `pcloud.conf`, with `tools/pcloud-seats/pcloud-seats@.service` (user unit,
-  `~/.config/systemd/user/`, enabled as `pcloud-seats@Downloads`, `pcloud-seats@Documents` and
-  `pcloud-seats@Autosync-Screenshots`), the drop-in on each container: those three pCloud folders, live and
-  read-write, at their host paths plus `~/Downloads`, `~/Documents` and
+  `~/.config/systemd/user/`, installed with its script by the Ansible
+  `host_tools` role, enabled as `pcloud-seats@Downloads`, `pcloud-seats@Documents` and
+  `pcloud-seats@Autosync-Screenshots`), the drop-in on each container: those three pCloud folders, live,
+  at their host paths plus `~/Downloads`, `~/Documents` and
   `~/Pictures/Screenshots` inside every seat; nothing else of the drive.
+  bindfs exports them read-write, but every container mounts the tree
+  read-only (`:ro`), so the seats can read them and not change them.
   pCloud's own FUSE mount has no `allow_other`, so bindfs re-exports each
   folder with it; root steps on the host:
   `user_allow_other` in `/etc/fuse.conf`, `setsebool -P virt_use_fusefs on`,

@@ -29,3 +29,6 @@
     - seats
     - user_units
     - secrets_sync
+    # Last: its closing audit fails the run while host-run code still resolves
+    # under ~/Projects, after everything else is in place.
+    - host_tools

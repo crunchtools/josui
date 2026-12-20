@@ -1,7 +1,8 @@
 # Agent-stack user units under ~/.config/systemd/user: OpenBao secret delivery,
 # its timers, and the gateway's housekeeping. Out of bounds: seat-fence-push
-# (the fence), pcloud-*, vpn-*, netconsole-recv, josui-speak, inbox-tagger,
+# (the fence), pcloud-sync, vpn-*, netconsole-recv, inbox-tagger,
 # chainguard-dashboard, trentina-tunnel, redhat-internal-login-reminders.
+# pcloud-seats@ and josui-speak's script are the host_tools role's.
 - name: Create unit directories
   ansible.builtin.file:
     path: "{{ ansible_env_home }}/{{ item }}"

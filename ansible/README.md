@@ -34,6 +34,7 @@ into `~/.backups/agent-stack-<timestamp>.tar.gz` on each host.
 | `seats` | max and vertex seat templates and drop-ins, instance enablement |
 | `user_units` | `srv-secrets@` delivery, writeback, and the agent-stack timers |
 | `secrets_sync` | shared backend credentials: Breetai's OpenBao kv is set to Dolza's, compared by sha256 fingerprint only |
+| `host_tools` | host-run tools from `tools/` installed as copies under `~/.local`, then an audit that nothing host-run resolves under `~/Projects` (writable by every seat) |
 
 Not owned, on purpose: seat network fences (`60-seat-fence.conf`,
 `seat-fence-push`), the gateway's `profiles.yaml` (it carries defense policy),

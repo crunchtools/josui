@@ -1,5 +1,5 @@
 # Dolza seats: dmax1-4 and vertex1-4, each in its own container (a1711), started
-# on demand by Josui Prime and the Ashigaru Desk, not at boot.
+# at boot and stopped and started on demand by Josui Prime and the Ashigaru Desk.
 seat_host: dolza
 seat_host_title: Dolza
 seat_services: .srv
@@ -17,8 +17,10 @@ seat_secret_dep: Requires
 seat_secrets_tmpfs: false
 seat_tmp: disk
 seat_max_gloval_git: true
-# Boot-time instance symlinks: none. Seats are started by Prime / the Desk.
-seat_instance_links: false
+# Boot-time instance symlinks: the seats come back after a reboot (Prime,
+# a2629: nothing started them after Dolza's 2026-12-20 07:22 reboot). Prime
+# and the Desk still stop and start them on demand.
+seat_instance_links: true
 # Masked user units left from the agents-pod days (symlinks to /dev/null).
 seat_masked_units:
   - dmax@agents-pod.service

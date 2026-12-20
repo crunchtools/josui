@@ -1,0 +1,10 @@
+# Host-run tools as real copies, never links into ~/Projects (a2629, role
+# host_tools): seat (one link per seat name), the voice pair, and pcloud-seats
+# with its unit.
+host_tools:
+  - {src: tools/seat-ssh/seat, dest: .local/libexec/josui/seat,
+     links: [v1, v2, v3, v4, m1, m2, m3, m4, x1, x2, x3, x4, prime]}
+  - {src: tools/voice/speak, dest: .local/bin/josui-speak}
+  - {src: tools/voice/ptt, dest: .local/bin/ptt}
+  - {src: tools/pcloud-seats/pcloud-seats, dest: .local/libexec/josui/pcloud-seats}
+  - {src: tools/pcloud-seats/pcloud-seats@.service, dest: .config/systemd/user/pcloud-seats@.service, mode: '0644'}
