@@ -31,7 +31,7 @@ def load():
 
 def line(**request) -> bytes:
     request.setdefault("seat", "Dolza 2 - Max")
-    request.setdefault("urls", ["https://www.chase.com/"])
+    request.setdefault("urls", ["https://bank.example.com/"])
     return json.dumps(request).encode() + b"\n"
 
 
@@ -56,7 +56,7 @@ class HostOpenTest(unittest.TestCase):
         return [c.args[0] for c in self.calls.call_args_list]
 
     def test_local_open_is_one_new_window_after_a_switch_terminator(self) -> None:
-        urls = ["https://www.chase.com/", "http://www.keybank.com"]
+        urls = ["https://bank.example.com/", "http://card.example.org"]
         self.assertEqual(self.ho.handle(line(urls=urls)), "ok")
         browser = self.argvs()[0]
         self.assertEqual(browser[:5], ["systemd-run", "--user", "--collect", "--quiet", "--"])
