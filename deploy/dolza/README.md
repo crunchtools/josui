@@ -87,6 +87,10 @@ The notes below explain all of them.
   goes dead when bindfs does. bindfs does not exit when pCloud quits or
   restarts under it, so the script watches pCloud's mount and exits for a
   rebind when it goes away or changes device.
+  The same drop-in binds `~/Projects` read-write over the empty
+  `~/.pcloud-seats/Projects`, so Prime and every seat see
+  `/home/smccarty/Projects` at the host path (a2612). It is writable by every
+  seat, so nothing the host runs should execute from it.
 
 Start the pod before its members. Starting a member with the pod down fails as
 a dependency.

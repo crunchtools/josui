@@ -43,12 +43,19 @@ Volume=/srv/max1/data/state:/home/podman
 Volume=/var/mnt/onsite/seats/max1/containers:/home/podman/.local/share/containers
 Volume=/srv/max1/data/audit:/var/log/josui
 Volume=/srv/max1/data/josui-skills:/var/lib/josui/josui-skills
+# Scott's Projects and Downloads at the same paths as on Dolza (a2612). Exedore
+# has no smccarty user: the folders are plain directories owned by uid 1000,
+# and :idmap maps them through this seat's UIDMap, so uid 1000 here is uid 1000
+# on the host and all four seats share them read-write.
+Volume=/var/home/smccarty/Projects:/home/smccarty/Projects:idmap
+Volume=/var/home/smccarty/Downloads:/home/smccarty/Downloads:idmap
 PodmanArgs=--init --memory=7g --memory-swap=7g --pids-limit=4096
 # python-sdlc sizes its gate from the host (-n 12, --memory 8g), not this 7g seat.
 Environment=SDLC_CPUS=4
 Environment=SDLC_MEMORY=6g
 
 [Service]
+ExecStartPre=/usr/bin/install -d -o 1000 -g 1000 -m 0755 /var/home/smccarty/Projects /var/home/smccarty/Downloads
 Restart=always
 RestartSec=30
 TimeoutStartSec=300
