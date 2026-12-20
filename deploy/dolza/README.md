@@ -13,7 +13,7 @@ The notes below explain all of them.
   follow from that:
   - The members share one PID namespace. With separate namespaces every
     container's Claude is pid 1, and they overwrite one another's `1.json`.
-  - `~/Projects/dolza-services/agents/sessions` and `~/Projects/dolza-services/agents/run/cc-socks` are bind-mounted
+  - `~/.srv/agents/sessions` and `~/.srv/agents/run/cc-socks` are bind-mounted
     into every member at the same paths, along with `/etc/machine-id`.
   - The pod's `ExecStartPre` clears both directories, because pids start again
     from 1 when the pod does.
@@ -26,7 +26,7 @@ The notes below explain all of them.
   in it (constitution). Prime directs
   the workers by message, and systemd keeps them running. Its ssh config is
   its own, `agents-ssh/josui-config` (copy it to
-  `~/Projects/dolza-services/agents-ssh/` before restarting): direct to the
+  `~/.srv/agents-ssh/` before restarting): direct to the
   four hosts rather than through the gateway proxy the image gives every seat,
   with the seats' shared `config` included for everything else (a2582).
 - `josui-phone.container`: Josui Phone, the separate session Scott texts (RCS
@@ -37,13 +37,13 @@ The notes below explain all of them.
   `podman exec -it josui-phone claude-supervisor attach --rw` from outside tmux.
 - `vertex@.container`: Vertex worker N (`vertex@1` … `vertex@4`). Attach with
   `podman exec -it vertexN tmux attach -t dev`. It needs
-  `~/Projects/dolza-services/vertexN/data/state/.claude` to exist and be owned by the host user
+  `~/.srv/vertexN/data/state/.claude` to exist and be owned by the host user
   before its first start. Otherwise podman creates that directory as root when
   it mounts the sessions directory inside it.
 - `dmax@.container`: Max worker N (`dmax@1` … `dmax@4`, named `Dolza N - Max`).
   The same worker as Vertex, plus `JOSUI_RC=1`, which puts its conversation on
   Remote Control too. Attach with `podman exec -it dmaxN tmux attach -t dev`. It needs
-  `~/Projects/dolza-services/dmaxN/data/state/.claude` to exist and be owned by the
+  `~/.srv/dmaxN/data/state/.claude` to exist and be owned by the
   host user before its first start, for the same reason as Vertex.
 - `trentina.container`: Dolza's own gateway, which every member reaches as
   `trentina` on the `crunchtools` network. Its address is pinned
@@ -69,7 +69,7 @@ The notes below explain all of them.
   Delivered from OpenBao `kv dolza/gatehouse-vertex/gatehouse.env` by
   `srv-secrets@gatehouse-vertex`, mounted at `/etc/josui/mcp-env/gatehouse.env`
   (developer-entrypoint prefers a mounted file); the mountpoint
-  `~/Projects/dolza-services/agents/developer-identity/mcp-env` must exist,
+  `~/.srv/agents/developer-identity/mcp-env` must exist,
   empty. Known gap (a813): Trentina 6.25.0's L2 classifier flags Gatehouse's
   own review prompts, so under block this route currently refuses every
   review and Vertex-seat pushes stop at the Gatehouse gate.

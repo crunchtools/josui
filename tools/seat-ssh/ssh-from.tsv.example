@@ -2,7 +2,7 @@
 # where <gateway>'s ssh egress arrives from as <target> sees it, one IPv4
 # address or CIDR, or a comma-separated list. A grant needs a row for every
 # gateway and target it writes. The real table lives on the host
-# (SEAT_SSH_PINS, default ~/Projects/dolza-services/agents-ssh/ssh-from.tsv);
+# (SEAT_SSH_PINS, default ~/.srv/agents-ssh/ssh-from.tsv);
 # these are documentation addresses (RFC 5737), not real ones.
 dolza	gloval	192.0.2.20
 dolza	exedore	192.0.2.20,198.51.100.1

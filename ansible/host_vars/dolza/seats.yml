@@ -2,7 +2,7 @@
 # on demand by Josui Prime and the Ashigaru Desk, not at boot.
 seat_host: dolza
 seat_host_title: Dolza
-seat_services: dolza-services
+seat_services: .srv
 seat_work_max: dolza-max
 seat_work_vertex: dolza-vertex
 seat_max_prefix: dmax
@@ -10,8 +10,8 @@ seat_vertex_prefix: vertex
 seat_max_count: 4
 seat_vertex_count: 4
 seat_has_prime: true
-seat_skills_dir: "%h/Projects/dolza-services/josui/data/josui-skills"
-seat_hooks_src: "%h/Projects/dolza-services/agents/developer-identity/40-claude-seat.a2118.json"
+seat_skills_dir: "%h/.srv/josui/data/josui-skills"
+seat_hooks_src: "%h/.srv/agents/developer-identity/40-claude-seat.a2118.json"
 seat_hooks_opts: ":ro"
 seat_secret_dep: Requires
 seat_secrets_tmpfs: false
@@ -48,7 +48,7 @@ seat_vertex_unit: |
   After=srv-secrets@vertex.service josui.service
   Description=Vertex worker %i (agents pod)
 seat_max_gatehouse_volume: |
-  Volume=%h/Projects/dolza-services/agents/gatehouse-dmax.env:/etc/josui/mcp-env/gatehouse.env:ro
+  Volume=%h/.srv/agents/gatehouse-dmax.env:/etc/josui/mcp-env/gatehouse.env:ro
 seat_max_service_pre: ""
 seat_vertex_env_comment: |
   # Its own env file, never Prime's: Prime's carries the operator token.

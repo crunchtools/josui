@@ -1,0 +1,19 @@
+# Filter for pcloud-sync's one-way backup of ~/.srv (its only reader).
+# pcloud-sync applies filter.txt first, then this.
+# Dolza's services and agent seats, ~/.srv (moved out of ~/Projects 2026-12-20).
+# Out: regenerable caches and models, runtime state, and plaintext secrets
+# (secrets live in OpenBao, whose encrypted store IS backed up; a lost token
+# or seat login is re-minted, never restored from a copy).
+- /agents/**
+- /trentina/data/tokens/**
+- /trentina/data/backend-oauth/**
+- /trentina/data/approval/**
+- /trentina/config/secrets.split
+- /*/data/state/.claude/.credentials.json
+- /whisper/models/**
+- /piper/voices/**
+- /**/*.db-wal
+- /**/*.db-shm
+- /*/data/state/.config/mcp-env/**
+- /*/data/state/.local/share/vitest/**
+- /screenshots/**

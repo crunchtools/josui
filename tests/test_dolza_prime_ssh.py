@@ -69,10 +69,8 @@ class DolzaPrimeSshTest(unittest.TestCase):
                 r"^Volume=(\S+):(\S+):ro,z$", (DOLZA / "josui.container").read_text(), re.M
             )
         )
-        self.assertEqual(
-            mounts["/etc/josui-ssh/config"], "%h/Projects/dolza-services/agents-ssh/josui-config"
-        )
-        self.assertEqual(mounts[INCLUDE], "%h/Projects/dolza-services/agents-ssh/config")
+        self.assertEqual(mounts["/etc/josui-ssh/config"], "%h/.srv/agents-ssh/josui-config")
+        self.assertEqual(mounts[INCLUDE], "%h/.srv/agents-ssh/config")
 
 
 if __name__ == "__main__":

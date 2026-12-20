@@ -1,5 +1,5 @@
 host_label: dolza
-services_dir: Projects/dolza-services
+services_dir: .srv
 
 # srv-secrets@ instances wanted by default.target; every other instance is
 # pulled in by Requires=/Wants= in the quadlets.

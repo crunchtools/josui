@@ -1,8 +1,9 @@
 #!/usr/bin/bash
 # Dolza: ONE-WAY backup of ~/Projects -> pcloud:Backups/Servers/<fqdn>/Projects
+# and of the host's service state ~/.srv -> pcloud:Backups/Servers/<fqdn>/srv.
 # Mirrors breetai (RT#1608). Not a sync, not a symlink: git worktrees stay on
 # local disk; nothing is ever edited on the pCloud side. A file deleted or
-# overwritten locally is preserved under Projects-deleted/<date>/ for recovery.
+# overwritten locally is preserved under Projects-deleted/<date>/ (srv-deleted/<date>/) for recovery.
 export RCLONE_CONFIG="$HOME/.config/rclone/rclone.conf"
 # The lock lives in the private runtime dir only: a /tmp fallback is a
 # predictable path another user could plant a symlink at.
@@ -10,6 +11,7 @@ export RCLONE_CONFIG="$HOME/.config/rclone/rclone.conf"
 exec 9>"$XDG_RUNTIME_DIR/pcloud-sync.lock"
 flock -n 9 || { echo "pcloud-sync already running"; exit 0; }
 filters="$HOME/.config/rclone/filter.txt"
+srv_filters="$HOME/.config/rclone/srv-filter.txt"
 fqdn=$(hostname -f)
 # A short or empty name would start a fresh copy beside the real one.
 case "$fqdn" in *.*) ;; *) echo "pcloud-sync: hostname -f gave '$fqdn', not a FQDN" >&2; exit 1;; esac
@@ -18,4 +20,9 @@ echo "== Projects (backup)"
 rclone sync "$HOME/Projects" "$backup/Projects" \
     --backup-dir "$backup/Projects-deleted/$(date +%F)" \
     --filter-from "$filters" \
+    --create-empty-src-dirs --links --fast-list -v "$@"
+echo "== srv (backup)"
+rclone sync "$HOME/.srv" "$backup/srv" \
+    --backup-dir "$backup/srv-deleted/$(date +%F)" \
+    --filter-from "$filters" --filter-from "$srv_filters" \
     --create-empty-src-dirs --links --fast-list -v "$@"

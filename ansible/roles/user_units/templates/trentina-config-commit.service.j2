@@ -7,6 +7,6 @@ Description=Commit Trentina config changes to git
 
 [Service]
 Type=oneshot
-WorkingDirectory=%h/srv/trentina/live
+WorkingDirectory=%h/{{ services_dir }}/trentina/live
 ExecStart=/usr/bin/git add -- profiles.yaml
 ExecStart=/bin/sh -c 'git diff --cached --quiet || git commit -m "config: applied by the gateway operator" -m "Written through config_tool. Previous version kept under the data directory."'
