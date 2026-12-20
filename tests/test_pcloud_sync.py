@@ -21,9 +21,11 @@ class PcloudSyncTest(unittest.TestCase):
         self.bin.mkdir()
         (self.home / ".runtime").mkdir()
         # rclone records each call, one argument per line, a blank line between
-        # calls; hostname -f gives a fixed FQDN.
+        # calls; hostname -f gives a fixed FQDN; flock always gets the lock
+        # (and need not be installed where the gate runs).
         self.fake("rclone", f'printf "%s\\n" "$@" >> "{self.calls}"; echo >> "{self.calls}"')
         self.fake("hostname", "echo dolza.example.com")
+        self.fake("flock", "exit 0")
 
     def fake(self, name: str, body: str) -> None:
         path = self.bin / name
