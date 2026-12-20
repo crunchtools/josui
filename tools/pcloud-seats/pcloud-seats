@@ -48,7 +48,8 @@ if [ "$stop" = 1 ]; then unmount; exit; fi
 
 # A crashed bindfs leaves a dead mount behind.
 unmount || exit 1
-mkdir -p "$dst" "$seats/Pictures" || exit 1
+# Projects is the mountpoint for the seats' read-write ~/Projects bind.
+mkdir -p "$dst" "$seats/Pictures" "$seats/Projects" || exit 1
 # Only the owner: the seats run as Scott's uid (keep-id), and allow_other is
 # there to cross their user namespace, not to let other users in.
 chmod 700 "$seats" || exit 1
@@ -58,7 +59,7 @@ ln -sfn ../pCloudDrive/Autosync/Screenshots "$seats/Pictures/Screenshots"
 # The labelled josui container must be able to walk the directory and follow
 # the symlinks; FUSE mounts themselves cannot be relabelled and need not be.
 chcon -h -t container_file_t "$seats" "$seats/pCloudDrive" "${dst%/*}" "$dst" \
-  "$seats/Pictures" "$seats/Downloads" "$seats/Documents" "$seats/Pictures/Screenshots" || exit 1
+  "$seats/Pictures" "$seats/Projects" "$seats/Downloads" "$seats/Documents" "$seats/Pictures/Screenshots" || exit 1
 
 # Never bind an unmounted pCloud or a folder that is not a real directory:
 # exit, and Restart= tries again, so the unit waits for pCloud's own mount

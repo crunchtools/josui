@@ -127,6 +127,8 @@ class PcloudSeatsTest(unittest.TestCase):
             os.readlink(self.seats / "Pictures/Screenshots"), "../pCloudDrive/Autosync/Screenshots"
         )
         self.assertTrue((self.seats / "pCloudDrive/Downloads").is_dir())
+        # The mountpoint for the read-write ~/Projects bind (a2612).
+        self.assertTrue((self.seats / "Projects").is_dir())
 
     def start_bound(self, folder: str = "Downloads") -> subprocess.Popen[str]:
         proc = subprocess.Popen(

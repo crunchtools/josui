@@ -98,6 +98,19 @@ class AgentStackAnsibleTest(unittest.TestCase):
         seats = (ANSIBLE / "host_vars/dolza/seats.yml").read_text()
         self.assertIn("\nseat_instance_links: true\n", seats)
 
+    def test_every_seat_and_prime_mount_projects_at_the_host_path(self) -> None:
+        # a2612: ~/Projects read-write at the host path, over the mountpoint
+        # pcloud-seats keeps. Prime's drop-in is a copy of the seats', not rendered.
+        seat = (ANSIBLE / "roles/seats/templates/dropins/pcloud.conf.j2").read_text()
+        prime = (ANSIBLE.parent / "deploy/dolza/josui.container.d/pcloud.conf").read_text()
+        self.assertEqual(seat, prime)
+        self.assertIn("Volume=%h/Projects:/home/smccarty/Projects:rslave\n", seat)
+        tasks = (ANSIBLE / "roles/seats/tasks/main.yml").read_text()
+        lists = re.findall(r"dropins: \[([^\]]*)\]", tasks)
+        self.assertEqual(len(lists), 2)
+        for names in lists:
+            self.assertIn("pcloud", re.split(r"[,\s]+", names))
+
     def test_private_vars_loaded_before_roles(self) -> None:
         site = SITE.read_text()
         self.assertIn("/.config/agent-stack/private.yml", site)
