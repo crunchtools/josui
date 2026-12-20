@@ -55,7 +55,7 @@
   when: >-
     not ansible_check_mode and
     (host_tools_copied.results | selectattr('changed')
-     | map(attribute='item.dest') | select('match', '\.config/systemd/') | list)
+     | map(attribute='item.dest') | select('match', '\.config/systemd/') | list | length > 0)
 
 # The check that keeps it that way: every ~/.local/bin and ~/.local/libexec
 # entry, and every user unit, quadlet and drop-in, must resolve outside
