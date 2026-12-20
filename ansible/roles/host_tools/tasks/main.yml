@@ -1,0 +1,85 @@
+# Host-run tools from this repo, installed as real copies under ~/.local
+# (a2629). ~/Projects is writable by every seat (a2612), so nothing the host
+# runs as smccarty may resolve there: no symlink into the checkout, no
+# ExecStart under %h/Projects. Re-run the role to pick up a new version.
+- name: Create tool directories
+  ansible.builtin.file:
+    path: "{{ ansible_env_home }}/{{ item }}"
+    state: directory
+    mode: '0755'
+  loop: "{{ host_tools | map(attribute='dest') | map('dirname') | unique | list }}"
+
+# copy compares content through a symlink, so a link into a checkout that
+# holds the same file would count as installed and stay a link: drop it first.
+- name: Look for links where a copy belongs
+  ansible.builtin.stat:
+    path: "{{ ansible_env_home }}/{{ item.dest }}"
+    follow: false
+  loop: "{{ host_tools }}"
+  loop_control:
+    label: "{{ item.dest }}"
+  register: host_tools_dest
+
+- name: Drop those links
+  ansible.builtin.file:
+    path: "{{ item.stat.path }}"
+    state: absent
+  loop: "{{ host_tools_dest.results | selectattr('stat.exists') | selectattr('stat.islnk') | list }}"
+  loop_control:
+    label: "{{ item.stat.path }}"
+
+- name: Install tool copies
+  ansible.builtin.copy:
+    src: "{{ role_path }}/../../../{{ item.src }}"
+    dest: "{{ ansible_env_home }}/{{ item.dest }}"
+    mode: "{{ item.mode | default('0755') }}"
+  loop: "{{ host_tools }}"
+  loop_control:
+    label: "{{ item.dest }}"
+  register: host_tools_copied
+
+- name: Link tool names to their copy
+  ansible.builtin.file:
+    src: "{{ ansible_env_home }}/{{ item.0.dest }}"
+    dest: "{{ ansible_env_home }}/.local/bin/{{ item.1 }}"
+    state: link
+    force: true
+  loop: "{{ host_tools | subelements('links', skip_missing=true) }}"
+  loop_control:
+    label: "{{ item.1 }}"
+
+- name: Reload the user manager for changed unit copies
+  ansible.builtin.systemd_service:
+    scope: user
+    daemon_reload: true
+  when: >-
+    not ansible_check_mode and
+    (host_tools_copied.results | selectattr('changed')
+     | map(attribute='item.dest') | select('match', '\.config/systemd/') | list)
+
+# The check that keeps it that way: every ~/.local/bin and ~/.local/libexec
+# entry, and every user unit, quadlet and drop-in, must resolve outside
+# ~/Projects and name no executable there. Quadlet Volume= lines into
+# ~/Projects are data, not code, and are not counted.
+- name: Find host-run code that resolves under ~/Projects
+  ansible.builtin.shell: |
+    P=$HOME/Projects
+    for f in ~/.local/bin/* ~/.local/libexec/* ~/.local/libexec/*/* \
+             ~/.config/systemd/user/* ~/.config/systemd/user/*/* \
+             ~/.config/containers/systemd/* ~/.config/containers/systemd/*/*; do
+      [ -e "$f" ] || [ -L "$f" ] || continue
+      r=$(readlink -f "$f")
+      case "$r" in "$P"/*) echo "$f -> $r"; continue ;; esac
+      [ -f "$r" ] || continue
+      grep -IHnE '^(Exec[A-Za-z]*=|\. |source ).*(%h|\$HOME|~|/home/[^/]+)/Projects/' "$f" 2>/dev/null
+    done
+    true
+  register: host_tools_offenders
+  changed_when: false
+  check_mode: false
+
+- name: Nothing host-run resolves under ~/Projects
+  ansible.builtin.assert:
+    that: host_tools_offenders.stdout_lines | length == 0
+    fail_msg: "Host-run code under ~/Projects: {{ host_tools_offenders.stdout_lines }}"
+    quiet: true

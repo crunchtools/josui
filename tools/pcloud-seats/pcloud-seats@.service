@@ -9,8 +9,10 @@ Description=Read-write pCloud %I for the agent seats (bindfs)
 StartLimitIntervalSec=0
 
 [Service]
-ExecStart=%h/Projects/crunchtools/josui/tools/pcloud-seats/pcloud-seats %I
-ExecStopPost=%h/Projects/crunchtools/josui/tools/pcloud-seats/pcloud-seats --stop %I
+# A copy installed by the host_tools role, never the checkout: ~/Projects
+# is writable by every seat (a2629).
+ExecStart=%h/.local/libexec/josui/pcloud-seats %I
+ExecStopPost=%h/.local/libexec/josui/pcloud-seats --stop %I
 Restart=always
 RestartSec=10
 

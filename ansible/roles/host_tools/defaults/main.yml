@@ -1,0 +1,2 @@
+# [{src: repo-relative, dest: $HOME-relative, mode?: '0755', links?: [~/.local/bin names]}]
+host_tools: []

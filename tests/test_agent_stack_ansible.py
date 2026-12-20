@@ -59,6 +59,45 @@ class AgentStackAnsibleTest(unittest.TestCase):
             with self.subTest(file=str(path.relative_to(ANSIBLE))):
                 self.assertIsNone(private.search(path.read_text()))
 
+    def test_host_tools_are_copies_of_files_in_this_repo(self) -> None:
+        # a2629: ~/Projects is writable by every seat, so the host runs copies.
+        tools = (ANSIBLE / "host_vars/dolza/host_tools.yml").read_text()
+        srcs = re.findall(r"src: (\S+?),", tools)
+        self.assertIn("tools/seat-ssh/seat", srcs)
+        self.assertIn("tools/pcloud-seats/pcloud-seats@.service", srcs)
+        for src in srcs:
+            with self.subTest(src=src):
+                self.assertTrue((ANSIBLE.parent / src).is_file())
+        links = re.search(r"links: \[([^\]]*)\]", tools)
+        assert links is not None
+        names = re.split(r",\s*", links.group(1))
+        for name in ["v1", "v4", "m1", "m4", "x1", "x4", "prime"]:
+            self.assertIn(name, names)
+        role = (ANSIBLE / "roles/host_tools/tasks/main.yml").read_text()
+        self.assertIn('src: "{{ role_path }}/../../../{{ item.src }}"', role)
+        self.assertIn("ansible.builtin.assert", role)
+
+    def test_host_tools_runs_last(self) -> None:
+        roles = re.findall(r"^    - (\w+)$", SITE.read_text(), re.M)
+        self.assertEqual(roles[-1], "host_tools")
+
+    def test_no_repo_unit_runs_code_from_projects(self) -> None:
+        units = [
+            *ANSIBLE.parent.glob("tools/**/*.service"),
+            *ANSIBLE.parent.glob("deploy/**/*.service"),
+            *ANSIBLE.parent.glob("deploy/**/*.container"),
+            *ANSIBLE.parent.glob("deploy/**/*.conf"),
+            *templates(),
+        ]
+        exec_line = re.compile(r"^Exec\w*=.*(%h|/home/smccarty)/Projects/", re.M)
+        for path in units:
+            with self.subTest(file=str(path.relative_to(ANSIBLE.parent))):
+                self.assertIsNone(exec_line.search(path.read_text()))
+
+    def test_dolza_seats_start_at_boot(self) -> None:
+        seats = (ANSIBLE / "host_vars/dolza/seats.yml").read_text()
+        self.assertIn("\nseat_instance_links: true\n", seats)
+
     def test_private_vars_loaded_before_roles(self) -> None:
         site = SITE.read_text()
         self.assertIn("/.config/agent-stack/private.yml", site)
