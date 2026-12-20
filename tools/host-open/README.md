@@ -18,7 +18,9 @@ host's links land, change `HOST_OPEN_TARGET` in `~/.config/host-open/env`
 (`host_open_target` in its Ansible host_vars).
 
 Only the seats' uid can reach the socket (0600; on Exedore, each seat's mapped
-uid gets an ACL entry through a drop-in). Any http or https link is allowed. What guards it: no other scheme, nothing
+uid gets an ACL entry through a drop-in). Any public http or https link is allowed. What guards it: no other scheme,
+no loopback, private, link-local or single-label host (a seat-preview port
+on localhost, 5000-5159, is the one exception), nothing
 that could read as a browser flag, 20 links per call and 30 a minute per
 opening host, a desktop notification naming the seat, and one journal line per
 link, scheme and host only (`journalctl --user -t host-open` or `-u 'host-open@*'`).

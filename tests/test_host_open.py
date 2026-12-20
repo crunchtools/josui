@@ -123,6 +123,34 @@ class HostOpenTest(unittest.TestCase):
                 self.assertNotEqual(self.ho.handle(request, receiving=False), "ok")
         self.calls.assert_not_called()
 
+    def test_the_hosts_own_networks_are_refused(self) -> None:
+        for url in (
+            "http://localhost:8200/ui/",
+            "http://127.0.0.1/",
+            "http://127.1/",
+            "http://2130706433/",
+            "http://0x7f.1/",
+            "http://[::1]:8019/",
+            "http://10.89.0.55:8019/gateway/",
+            "http://192.168.1.1/",
+            "http://169.254.169.254/latest/meta-data/",
+            "http://gloval/",
+            "http://app.localhost/",
+        ):
+            with self.subTest(url=url):
+                self.assertNotEqual(self.ho.handle(line(urls=[url]), receiving=False), "ok")
+        self.calls.assert_not_called()
+
+    def test_public_sites_and_seat_preview_ports_pass(self) -> None:
+        for url in (
+            "https://cafe.de/",
+            "https://8.8.8.8/",
+            "http://localhost:5050/",
+            "http://127.0.0.1:5159/",
+        ):
+            with self.subTest(url=url):
+                self.assertEqual(self.ho.handle(line(urls=[url]), receiving=False), "ok")
+
     def test_the_rate_limit_counts_links_not_requests(self) -> None:
         five = ["https://example.com/%d" % n for n in range(5)]
         for _ in range(self.ho.RATE_LINKS // 5):

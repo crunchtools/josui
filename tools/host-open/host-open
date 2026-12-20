@@ -15,9 +15,10 @@ same line on to HOST_OPEN_TARGET over ssh, where a forced command runs
 breetai (Scott, 2026-12-20: always open on the machine he is at). Changing
 where a host's links land is one line in ~/.config/host-open/env.
 
-Any http or https link is allowed (Scott, 2026-12-20): this is xdg-open for
-every agent, not a checklist allowlist. What guards it instead: no other
-scheme, no link that could read as a browser flag, at most MAX_URLS per call
+Any public http or https link is allowed (Scott, 2026-12-20): this is xdg-open
+for every agent, not a checklist allowlist. What guards it instead: no other
+scheme, no loopback, private or single-label host (only seat-preview's
+loopback ports), no link that could read as a browser flag, at most MAX_URLS per call
 and RATE_LINKS per minute per host, a desktop notification naming the seat,
 and a journal line for every link opened (scheme and host, never the path).
 
@@ -27,10 +28,13 @@ The reply is one line: "ok", or the reason it was refused.
 from __future__ import annotations
 
 import fcntl
+import ipaddress
 import json
 import os
 import shlex
+import re
 import shutil
+import socket
 import subprocess
 import sys
 import time
@@ -45,6 +49,8 @@ RATE_LINKS = 30
 RATE_WINDOW = 60
 SSH_TIMEOUT = 20
 DEFAULT_BROWSER = "google-chrome-stable --new-window"
+# seat-preview: sixteen seats, ten loopback ports each, from 5000.
+PREVIEW_PORTS = range(5000, 5160)
 
 
 class Refused(Exception):
@@ -80,8 +86,39 @@ def check(url: object) -> None:
     if any(ord(c) < 0x21 or c == "\x7f" for c in url):
         raise Refused("link contains whitespace or control characters")
     parts = urlsplit(url)
-    if parts.scheme.lower() not in ("http", "https") or not parts.netloc:
+    if parts.scheme.lower() not in ("http", "https") or not parts.netloc or not parts.hostname:
         raise Refused("only http and https links")
+    check_destination(parts.hostname, parts.port)
+
+
+def literal_address(host: str) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:
+    """host as an IP address, in any form a browser reads as one (127.1, 2130706433, 0x7f.1)."""
+    try:
+        return ipaddress.ip_address(host)
+    except ValueError:
+        pass
+    if re.fullmatch(r"[0-9a-fx.]+", host):
+        try:
+            return ipaddress.IPv4Address(socket.inet_aton(host))
+        except OSError:
+            return None
+    return None
+
+
+def check_destination(host: str, port: int | None) -> None:
+    """The public web only: a seat must not aim Scott's logged-in browser at
+    the opening host or its networks. The one exception is a seat-preview
+    port on loopback, which exists for Scott to open (crunchtools/claude)."""
+    address = literal_address(host)
+    loopback = host == "localhost" or host.endswith(".localhost") or bool(address and address.is_loopback)
+    if loopback:
+        if port in PREVIEW_PORTS:
+            return
+        raise Refused("loopback links only on seat-preview ports")
+    if address is not None and not address.is_global:
+        raise Refused("private, link-local and reserved addresses are refused")
+    if address is None and "." not in host:
+        raise Refused("single-label host names are internal")
 
 
 def runtime_dir() -> Path:
