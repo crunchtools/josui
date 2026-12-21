@@ -77,6 +77,21 @@ class HostOpenTest(unittest.TestCase):
         self.assertIn("https://idp.example.com", err.getvalue())
         self.assertNotIn("secret", err.getvalue())
 
+    def test_a_hung_systemd_run_falls_back_and_a_hung_notification_is_ignored(self) -> None:
+        self.calls.side_effect = subprocess.TimeoutExpired("x", 30)
+        with mock.patch.object(self.ho.subprocess, "Popen") as popen:
+            self.assertEqual(self.ho.handle(line()), "ok")
+        popen.assert_called_once()
+
+    def test_a_corrupt_rate_file_is_reported_and_reset(self) -> None:
+        state = Path(self.tmp.name) / "host-open" / "rate.json"
+        state.parent.mkdir()
+        state.write_text("{not json")
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            self.assertEqual(self.ho.handle(line()), "ok")
+        self.assertIn("unreadable", err.getvalue())
+
     def test_only_web_links_and_sane_requests_pass(self) -> None:
         bad = [
             b"not json\n",
