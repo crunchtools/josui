@@ -80,10 +80,14 @@ def check(url: object) -> None:
         raise Refused("bad link")
     if any(ord(c) < 0x21 or c == "\x7f" for c in url):
         raise Refused("link contains whitespace or control characters")
-    parts = urlsplit(url)
-    if parts.scheme.lower() not in ("http", "https") or not parts.netloc or not parts.hostname:
+    try:
+        parts = urlsplit(url)
+        host, port = parts.hostname, parts.port
+    except ValueError:
+        raise Refused("not a well-formed link") from None
+    if parts.scheme.lower() not in ("http", "https") or not parts.netloc or not host:
         raise Refused("only http and https links")
-    check_destination(parts.hostname, parts.port)
+    check_destination(host, port)
 
 
 def literal_address(host: str) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:

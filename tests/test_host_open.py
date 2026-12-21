@@ -84,6 +84,8 @@ class HostOpenTest(unittest.TestCase):
             line(urls=["javascript:alert(1)"]),
             line(urls=["--remote-debugging-port=9222"]),
             line(urls=["https://a b"]),
+            line(urls=["https://[::1"]),
+            line(urls=["https://example.com:99999/"]),
             line(urls=[]),
             line(urls=["https://x/"] * (self.ho.MAX_URLS + 1)),
             line(seat="x\nforged log line"),
