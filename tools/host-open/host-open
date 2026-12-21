@@ -162,7 +162,7 @@ def notify(request: dict) -> None:
         subprocess.run(["notify-send", "-a", "host-open", f"{request['seat']} opened", body],
                        check=False, timeout=10, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except (OSError, subprocess.TimeoutExpired) as exc:
-        print(f"host-open: no notification: {exc}", file=sys.stderr)
+        print(f"host-open: no notification ({type(exc).__name__})", file=sys.stderr)
 
 
 def launched_by_user_manager(argv: list[str]) -> bool:
@@ -172,7 +172,7 @@ def launched_by_user_manager(argv: list[str]) -> bool:
         done = subprocess.run(["systemd-run", "--user", "--collect", "--quiet", "--", *argv],
                               check=False, timeout=30, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except (OSError, subprocess.TimeoutExpired) as exc:
-        print(f"host-open: systemd-run failed, starting the browser directly: {exc}", file=sys.stderr)
+        print(f"host-open: systemd-run failed ({type(exc).__name__}), starting the browser directly", file=sys.stderr)
         return False
     return done.returncode == 0
 
