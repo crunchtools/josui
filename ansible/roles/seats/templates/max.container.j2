@@ -1,5 +1,8 @@
 [Unit]
 {{ seat_max_unit | trim }}
+# host-open makes /run/host-open; Wants=, so the seat starts without it.
+Wants=host-open.socket
+After=host-open.socket
 
 [Container]
 Image={{ seat_base_image }}
@@ -56,6 +59,8 @@ Environment=JOSUI_SSH_DIR=/etc/josui-ssh
 Volume=%t/srv-secrets/ssh-{{ seat_max_prefix }}%i/id_ed25519:/etc/josui-ssh/id_ed25519:ro
 Volume=%h/{{ seat_services }}/agents-ssh/config:/etc/josui-ssh/config:ro
 Volume=%h/{{ seat_services }}/agents-ssh/known_hosts:/etc/josui-ssh/known_hosts:ro
+# host-open: this seat's xdg-open writes links here (tools/host-open).
+Volume=%t/host-open:/run/host-open
 
 [Service]
 {% if seat_max_service_pre | trim %}

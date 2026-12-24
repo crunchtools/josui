@@ -1,0 +1,17 @@
+[Unit]
+# host-open (Scott, 2026-12-20): a seat's xdg-open writes its links here and
+# host-open@.service opens them in this desktop's browser.
+# Seats mount the directory, not the socket, so a restart here never leaves a
+# seat holding a dead inode. Only the seats' uid may connect: the seats run
+# keep-id as this user, so 0600 is them and nobody else.
+Description=host-open socket (seat links to Scott's browser)
+
+[Socket]
+ListenStream=%t/host-open/host-open.sock
+SocketMode=0600
+DirectoryMode=0700
+Accept=yes
+MaxConnections=4
+
+[Install]
+WantedBy=sockets.target

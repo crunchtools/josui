@@ -14,6 +14,12 @@ user_units_shared_files:
   - {path: "{{ user_units_dir }}/mcp-feeds-refresh.timer", src: "{{ user_units_tpl }}/mcp-feeds-refresh.timer.j2"}
   - {path: "{{ user_units_dir }}/trentina-wg-cert-pull.service", src: "{{ user_units_tpl }}/trentina-wg-cert-pull.service.j2"}
   - {path: "{{ user_units_dir }}/trentina-wg-cert-pull.timer", src: "{{ user_units_tpl }}/trentina-wg-cert-pull.timer.j2"}
+  # host-open: a seat's xdg-open, opened in the browser of the desktop it
+  # runs on. The script and units are the tool's own files, not copies.
+  - {path: ".local/bin/host-open", src: "{{ playbook_dir }}/../tools/host-open/host-open", mode: '0755'}
+  - {path: "{{ user_units_dir }}/host-open.socket", src: "{{ playbook_dir }}/../tools/host-open/host-open.socket", restart: [host-open.socket]}
+  - {path: "{{ user_units_dir }}/host-open@.service", src: "{{ playbook_dir }}/../tools/host-open/host-open@.service"}
 
 # Wants links every host carries.
 user_units_shared_timers: [openbao-snapshot, mcp-feeds-refresh, trentina-wg-cert-pull]
+user_units_shared_sockets: [host-open]

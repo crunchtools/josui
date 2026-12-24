@@ -1,0 +1,10 @@
+[Unit]
+Description=host-open request from a seat
+CollectMode=inactive-or-failed
+
+[Service]
+ExecStart=%h/.local/bin/host-open serve
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+TimeoutStartSec=45
