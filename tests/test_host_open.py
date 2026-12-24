@@ -30,7 +30,7 @@ def load():
 
 
 def line(**request) -> bytes:
-    request.setdefault("seat", "Dolza 2 - Max")
+    request.setdefault("seat", "Example 2 - Test")
     request.setdefault("urls", ["https://bank.example.com/"])
     return json.dumps(request).encode() + b"\n"
 
@@ -136,7 +136,7 @@ class HostOpenTest(unittest.TestCase):
             "http://10.89.0.55:8019/gateway/",
             "http://192.168.1.1/",
             "http://169.254.169.254/latest/meta-data/",
-            "http://gloval/",
+            "http://intranet/",
             "http://app.localhost/",
         ):
             with self.subTest(url=url):
