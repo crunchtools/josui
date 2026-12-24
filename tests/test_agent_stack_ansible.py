@@ -109,6 +109,8 @@ class AgentStackAnsibleTest(unittest.TestCase):
         self.assertIn("Wants=srv-secrets@gatehouse-dmax.service\n", seats)
         self.assertIn("Wants=srv-secrets@gcloud-adc.service\n", seats)
         self.assertNotIn("Volume=%h/", seats)
+        self.assertIn("ExecStartPre=/usr/bin/test -s %t/srv-secrets/gatehouse-dmax/gatehouse.env\n", seats)
+        self.assertIn("ExecStartPre=/usr/bin/test -s %t/srv-secrets/gcloud-adc/adc.json\n", seats)
         vertex = (ANSIBLE / "roles/seats/templates/vertex.container.j2").read_text()
         self.assertNotIn("application_default_credentials", vertex)
         self.assertIn("{{ seat_vertex_adc_volume | trim }}\n", vertex)

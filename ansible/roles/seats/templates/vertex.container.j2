@@ -58,6 +58,9 @@ Volume=%h/{{ seat_services }}/agents-ssh/config:/etc/josui-ssh/config:ro
 Volume=%h/{{ seat_services }}/agents-ssh/known_hosts:/etc/josui-ssh/known_hosts:ro
 
 [Service]
+{% if seat_vertex_service_pre | trim %}
+{{ seat_vertex_service_pre | trim }}
+{% endif %}
 Restart=always
 RestartSec=30
 TimeoutStartSec=180

@@ -51,6 +51,7 @@ seat_vertex_adc_volume: |
 seat_max_service_pre: |
   ExecStartPre=/usr/bin/mkdir -p %h/Projects/breetai-services/bmax%i/data/state/.claude %h/Projects/breetai-services/bmax%i/data/containers %h/Projects/breetai-services/bmax%i/data/audit %h/Projects/breetai-max%i
   ExecStartPre=/bin/sh -c 'umask 077; k=$(sed -n "s/^BREETAI_MAX_OPENROUTER_API_KEY=//p" %t/srv-secrets/gatehouse/gatehouse.env) && [ -n "$k" ] && printf "%%s\\n" "GATEHOUSE_LLM_BASE_URL=https://openrouter.ai/api/v1" "OPENROUTER_API_KEY=$k" > %t/gatehouse-bmax.env'
+seat_vertex_service_pre: ""
 seat_vertex_env_comment: |
   # Its own env file, carrying the breetai-vertex gateway token.
 seat_vertex_gatehouse: |

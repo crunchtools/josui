@@ -61,3 +61,11 @@ file = "deploy/dolza/agents-ssh/josui-config"
 evidence = "Host gloval exedore dolza breetai\n  ProxyCommand none"
 status = "not-a-bug"
 reason = "A3 is about the outside world; these are the fleet's own four hosts over WireGuard, Prime's documented fallback into the host (README), which exists for when the gateway is down, so sending it through the gateway would defeat it. This restores what Prime had before claude 1.30's seat drop-in captured it; the seats still go through the gateway (a2582)."
+
+[[findings]]
+agent = "constitution"
+category = "constitution"
+file = "ansible/host_vars/breetai/seats.yml"
+evidence = "Volume=%h/.config/gcloud/application_default_credentials.json"
+status = "not-a-bug"
+reason = "Not new: a2662 moved this exact mount out of vertex.container.j2 into Breetai's vars unchanged, so Breetai's rendered quadlet is identical. Breetai's ADC is outside a2662, which moves only Dolza's seats to srv-secrets."
