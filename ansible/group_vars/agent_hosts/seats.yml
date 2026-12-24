@@ -1,8 +1,8 @@
 # Seats: same image, same limits on every host. Per-host names, counts, paths
 # and secret wiring are in host_vars/<host>/seats.yml.
-# The seat image, pinned by digest (identical on Dolza and Breetai). Every seat
+# The seat image, claude 1.30.9, pinned by digest (identical on Dolza and Breetai). Every seat
 # runs it through the 90-seat-image drop-in.
-seat_image: quay.io/crunchtools/claude@sha256:8db0a502980910fec5d7e65b7bfbb179bacf31350cca256a472f2b966ee3515b
+seat_image: quay.io/crunchtools/claude@sha256:d606cf577b3d53d62d47880909d99148a589b7440647c52f4c77aacc0c2740d7
 # Image= in the base unit; always overridden by the drop-in above.
 seat_base_image: quay.io/crunchtools/claude:latest
 seat_supervisor_max_tool_calls: 5000
