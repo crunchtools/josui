@@ -9,3 +9,5 @@ trentina_kek_fp: 8e287f9a
 trentina_memory_work_key_file: false
 memory_work_role: hub
 memory_work_start_timeout: 600
+# trentina-wg's TLS key is delivered from OpenBao by srv-secrets@trentina-wg (a2664).
+trentina_wg_key_from_openbao: true

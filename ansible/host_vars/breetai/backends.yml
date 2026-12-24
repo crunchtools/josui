@@ -12,3 +12,5 @@ trentina_kek_fp: ff43dfb5
 trentina_memory_work_key_file: true
 memory_work_role: spoke
 memory_work_start_timeout: 900
+# breetai's trentina-wg still reads its TLS key from wg/certs/privkey.pem (a2664 moved Dolza's).
+trentina_wg_key_from_openbao: false

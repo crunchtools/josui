@@ -94,6 +94,18 @@ class AgentStackAnsibleTest(unittest.TestCase):
             with self.subTest(file=str(path.relative_to(ANSIBLE.parent))):
                 self.assertIsNone(exec_line.search(path.read_text()))
 
+    def test_trentina_wg_key_comes_from_openbao_on_dolza_only(self) -> None:
+        # a2664: Dolza's key moved to OpenBao; breetai still reads wg/certs.
+        tpl = (ANSIBLE / "roles/backends/templates/trentina-wg.container.j2").read_text()
+        gated = re.findall(r"\{% if trentina_wg_key_from_openbao %\}\n(.*?)\{% endif %\}", tpl, re.S)
+        self.assertEqual(len(gated), 2)
+        self.assertIn("Requires=srv-secrets@trentina-wg.service", gated[0])
+        self.assertIn("Volume=%t/srv-secrets/trentina-wg:/etc/httpd/tls-key:ro,Z", gated[1])
+        for host, value in [("dolza", "true"), ("breetai", "false")]:
+            with self.subTest(host=host):
+                backends = (ANSIBLE / f"host_vars/{host}/backends.yml").read_text()
+                self.assertIn(f"\ntrentina_wg_key_from_openbao: {value}\n", backends)
+
     def test_dolza_seats_start_at_boot(self) -> None:
         seats = (ANSIBLE / "host_vars/dolza/seats.yml").read_text()
         self.assertIn("\nseat_instance_links: true\n", seats)
