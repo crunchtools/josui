@@ -88,6 +88,16 @@ class HostOpenTest(unittest.TestCase):
         self.assertIn("TimeoutExpired", err.getvalue())
         self.assertNotIn("secret", err.getvalue())
 
+    def test_a_failed_launch_logs_the_reason_never_the_links(self) -> None:
+        self.calls.side_effect = PermissionError(
+            13, "Permission denied", "https://idp.example.com/?code=secret"
+        )
+        err = io.StringIO()
+        with mock.patch.object(self.ho.subprocess, "Popen"), contextlib.redirect_stderr(err):
+            self.assertEqual(self.ho.handle(line()), "ok")
+        self.assertIn("PermissionError: errno 13, Permission denied", err.getvalue())
+        self.assertNotIn("secret", err.getvalue())
+
     def test_a_corrupt_rate_file_is_reported_and_reset(self) -> None:
         state = Path(self.tmp.name) / "host-open" / "rate.json"
         state.parent.mkdir()

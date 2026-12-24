@@ -6,10 +6,6 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-### Added
-
-- `tools/host-open`: a seat's `xdg-open` opens the page in Chrome on the desktop the seat runs on. `host-open.socket` takes one JSON line per request from the seat's xdg-open shim (crunchtools/claude) through `/run/host-open`, which every Dolza and breetai seat template now mounts. Scott sits at Dolza and breetai, the only two desktops, so each opens its own seats' links and nothing is forwarded; Exedore, no desktop, never runs it. Any public http or https link is allowed (no loopback, private or single-label host, except seat-preview's loopback ports), 20 a call and 30 a minute, with a desktop notification and a journal line per link (Scott, 2026-12-20). The agent-stack playbook renders it on Dolza and breetai.
-
 ## [2.0.0] - 2026-12-06
 
 ### Added
