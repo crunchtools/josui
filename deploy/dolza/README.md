@@ -40,11 +40,27 @@ The notes below explain all of them.
   `~/.srv/vertexN/data/state/.claude` to exist and be owned by the host user
   before its first start. Otherwise podman creates that directory as root when
   it mounts the sessions directory inside it.
+  Its Vertex AI login is a copy of Scott's ADC in OpenBao
+  `kv dolza/gcloud-adc/adc.json`, delivered by `srv-secrets@gcloud-adc` and
+  mounted at `/etc/gcloud/adc.json` (a2662). Scott's own gcloud keeps its local
+  `~/.config/gcloud/application_default_credentials.json`; the seats never
+  read it. When the ADC expires, Scott logs in again and pushes the new file
+  into the vault with one command on Dolza:
+
+      gcloud auth application-default login && ~/.srv/openbao/config/baoctl openbao-set-key gcloud-adc adc.json - /dev/stdin < ~/.config/gcloud/application_default_credentials.json && systemctl --user restart srv-secrets@gcloud-adc
+
+  It prints only hashes and lengths, and refuses a value identical to the
+  stored one. A running seat keeps the file it started with (the re-delivery
+  replaces it, and the seat's bind mount holds the old one), so restart each
+  Vertex seat when it is idle: `systemctl --user restart vertex@N`.
 - `dmax@.container`: Max worker N (`dmax@1` … `dmax@4`, named `Dolza N - Max`).
   The same worker as Vertex, plus `JOSUI_RC=1`, which puts its conversation on
   Remote Control too. Attach with `podman exec -it dmaxN tmux attach -t dev`. It needs
   `~/.srv/dmaxN/data/state/.claude` to exist and be owned by the
   host user before its first start, for the same reason as Vertex.
+  Its `gatehouse.env` comes from OpenBao `kv dolza/gatehouse-dmax/gatehouse.env`
+  through `srv-secrets@gatehouse-dmax`, at the same mountpoint as Vertex's
+  (a2662); the old plaintext `~/.srv/agents/gatehouse-dmax.env` is unused.
 - `trentina.container`: Dolza's own gateway, which every member reaches as
   `trentina` on the `crunchtools` network. Its address is pinned
   (`ip=10.89.0.55`) because `gatehouse.env` names it as a literal

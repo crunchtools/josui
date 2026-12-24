@@ -98,6 +98,21 @@ class AgentStackAnsibleTest(unittest.TestCase):
         seats = (ANSIBLE / "host_vars/dolza/seats.yml").read_text()
         self.assertIn("\nseat_instance_links: true\n", seats)
 
+    def test_dolza_seat_credentials_come_from_srv_secrets(self) -> None:
+        # a2662: Max seats' gatehouse.env and Vertex seats' ADC are delivered
+        # to tmpfs from OpenBao, never mounted from a plaintext file on disk.
+        seats = (ANSIBLE / "host_vars/dolza/seats.yml").read_text()
+        self.assertIn(
+            "Volume=%t/srv-secrets/gatehouse-dmax/gatehouse.env:/etc/josui/mcp-env/gatehouse.env:ro\n", seats
+        )
+        self.assertIn("Volume=%t/srv-secrets/gcloud-adc/adc.json:/etc/gcloud/adc.json:ro\n", seats)
+        self.assertIn("Wants=srv-secrets@gatehouse-dmax.service\n", seats)
+        self.assertIn("Wants=srv-secrets@gcloud-adc.service\n", seats)
+        self.assertNotIn("Volume=%h/", seats)
+        vertex = (ANSIBLE / "roles/seats/templates/vertex.container.j2").read_text()
+        self.assertNotIn("application_default_credentials", vertex)
+        self.assertIn("{{ seat_vertex_adc_volume | trim }}\n", vertex)
+
     def test_every_seat_and_prime_mount_projects_at_the_host_path(self) -> None:
         # a2612: ~/Projects read-write at the host path, over the mountpoint
         # pcloud-seats keeps. Prime's drop-in is a copy of the seats', not rendered.

@@ -37,7 +37,7 @@ Environment=CLAUDE_CODE_USE_VERTEX=1
 Environment=CLOUD_ML_REGION=global
 Environment=ANTHROPIC_VERTEX_PROJECT_ID=itpc-ca-1565c202d4
 Environment=GOOGLE_APPLICATION_CREDENTIALS=/etc/gcloud/adc.json
-Volume=%h/.config/gcloud/application_default_credentials.json:/etc/gcloud/adc.json:ro
+{{ seat_vertex_adc_volume | trim }}
 Volume=%h/{{ seat_services }}/agents/developer-identity:/etc/josui:ro
 Volume={{ seat_skills_dir }}:/var/lib/josui/josui-skills:ro
 Volume=%h/{{ seat_services }}/vertex%i/data/state:/home/podman

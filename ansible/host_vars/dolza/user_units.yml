@@ -5,7 +5,7 @@ services_dir: .srv
 # pulled in by Requires=/Wants= in the quadlets.
 user_units_secrets_instances: [ashigaru-dmax1, ashigaru-dmax2, ashigaru-dmax3, ashigaru-dmax4,
   ashigaru-vertex1, ashigaru-vertex2, ashigaru-vertex3, ashigaru-vertex4,
-  gatehouse-vertex, gatehouse]
+  gatehouse-vertex, gatehouse, gatehouse-dmax, gcloud-adc]
 user_units_writeback_instances: []
 user_units_host_timers: [openbao-audit-rotate, mcp-memory-work-backup, skills-sync-push, josui-metsuke-pull]
 user_units_host_default_wants: []

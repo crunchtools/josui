@@ -36,6 +36,10 @@ seat_max_unit: |
   # (kv dolza/dmax/dmax.env) through the srv-secrets@dmax oneshot.
   Requires=srv-secrets@dmax.service
   After=srv-secrets@dmax.service josui.service
+  # Gatehouse's env (seat_max_gatehouse_volume). Wants=, not Requires=: re-saving
+  # the secret restarts the oneshot, and that must not restart a live seat.
+  Wants=srv-secrets@gatehouse-dmax.service
+  After=srv-secrets@gatehouse-dmax.service
   Description=Dolza (Max) worker %i (agents pod)
 seat_vertex_unit: |
   Requires=srv-secrets@ssh-vertex%i.service
@@ -48,9 +52,20 @@ seat_vertex_unit: |
   # Requires= on the oneshot: no secrets, no start.
   Requires=srv-secrets@vertex.service
   After=srv-secrets@vertex.service josui.service
+  # Scott's Vertex ADC (seat_vertex_adc_volume). Wants=, not Requires=: a
+  # refresh restarts the oneshot, and that must not restart a live seat.
+  Wants=srv-secrets@gcloud-adc.service
+  After=srv-secrets@gcloud-adc.service
   Description=Vertex worker %i (agents pod)
 seat_max_gatehouse_volume: |
-  Volume=%h/.srv/agents/gatehouse-dmax.env:/etc/josui/mcp-env/gatehouse.env:ro
+  # OpenBao kv dolza/gatehouse-dmax/gatehouse.env, delivered to tmpfs by
+  # srv-secrets@gatehouse-dmax, never a plaintext file on disk (a2662).
+  Volume=%t/srv-secrets/gatehouse-dmax/gatehouse.env:/etc/josui/mcp-env/gatehouse.env:ro
+seat_vertex_adc_volume: |
+  # A copy of Scott's ADC in OpenBao kv dolza/gcloud-adc/adc.json, delivered to
+  # tmpfs by srv-secrets@gcloud-adc (a2662). His own gcloud keeps its local
+  # file; refreshing the copy is in deploy/dolza/README.md.
+  Volume=%t/srv-secrets/gcloud-adc/adc.json:/etc/gcloud/adc.json:ro
 seat_max_service_pre: ""
 seat_vertex_env_comment: |
   # Its own env file, never Prime's: Prime's carries the operator token.
