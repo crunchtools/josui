@@ -113,10 +113,8 @@ The notes below explain all of them.
   copies under `~/.local` and its audit fails while anything resolves there.
 - `60-sdlc.conf` (josui only): mounts the host's `~/.config/sdlc/openbao-mint`
   at `/run/secrets/sdlc-openbao-mint`, so Prime runs `sdlc release` itself
-  (Scott, 2026-12-25). The key's `authorized_keys` entry on Gloval forces
-  `sdlc-openbao-token` and accepts it only from Dolza's WireGuard address.
-  Prime's own `~/.config/sdlc/hosts.toml` lives in its home and is the host's
-  copy with `openbao = "/run/secrets/sdlc-openbao-mint"`. A clone whose origin
+  (Scott, 2026-12-25). Prime's own `~/.config/sdlc/hosts.toml` lives in its
+  home and is the host's copy with `openbao = "/run/secrets/sdlc-openbao-mint"`. A clone whose origin
   is the gateway's git proxy URL stops `sdlc` at identify; set origin to
   `https://github.com/<owner>/<repo>` and the gateway's `insteadOf` still
   proxies it.
