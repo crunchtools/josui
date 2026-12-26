@@ -41,3 +41,9 @@ check = "CH009-random_scripts"
 path = "ansible/roles/secrets_sync/files/bao_put.sh"
 justification = "An Ansible role payload: the secrets_sync role runs it on the agent host with ansible.builtin.script so secret values stay on the host. It is the role's own file, not a loose helper."
 classification = "by_design"
+
+[[exceptions]]
+check = "CH001-absolute_paths"
+path = "gatehouse-findings.toml"
+justification = "Each finding's evidence is quoted verbatim from the reviewed file so Gatehouse can match it; a quoted podman Volume= line carries the absolute container path it mounts."
+classification = "by_design"
