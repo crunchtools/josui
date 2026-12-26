@@ -114,7 +114,8 @@ The notes below explain all of them.
 - `60-sdlc.conf` (josui only): mounts the sdlc mint key from OpenBao
   `kv dolza/sdlc/openbao-mint`, delivered by `srv-secrets@sdlc` (a2730), at
   `/run/secrets/sdlc-openbao-mint`, so Prime runs `sdlc release` itself
-  (Scott, 2026-12-25). There is no plaintext copy on the host. Prime's own `~/.config/sdlc/hosts.toml` lives in its
+  (Scott, 2026-12-25). Nothing reads a plaintext copy on the host; the old
+  file waits in `~/.backups` until Scott deletes it. Prime's own `~/.config/sdlc/hosts.toml` lives in its
   home and is the host's copy with `openbao = "/run/secrets/sdlc-openbao-mint"`. A clone whose origin
   is the gateway's git proxy URL stops `sdlc` at identify; set origin to
   `https://github.com/<owner>/<repo>` and the gateway's `insteadOf` still
