@@ -69,3 +69,19 @@ file = "ansible/host_vars/breetai/seats.yml"
 evidence = "Volume=%h/.config/gcloud/application_default_credentials.json"
 status = "not-a-bug"
 reason = "Not new: a2662 moved this exact mount out of vertex.container.j2 into Breetai's vars unchanged, so Breetai's rendered quadlet is identical. Breetai's ADC is outside a2662, which moves only Dolza's seats to srv-secrets."
+
+[[findings]]
+agent = "bugs"
+category = "bug"
+file = "deploy/dolza/josui.container.d/60-sdlc.conf"
+evidence = "Volume=%t/srv-secrets/sdlc/openbao-mint:/run/secrets/sdlc-openbao-mint:ro"
+status = "not-a-bug"
+reason = "josui.container sets SecurityLabelDisable=true, so Prime's mounts are never SELinux-checked and no relabel is needed; its trentina-token mount from the same srv-secrets tree is plain :ro too. Measured on Dolza (a2730): a container started with label=disable and Prime's keep-id userns reads the delivered key and its hash matches the vault copy. tests/test_dolza_sdlc_key.py pins SecurityLabelDisable."
+
+[[findings]]
+agent = "constitution"
+category = "constitution"
+file = "changelog.d/a2730.md"
+evidence = "the old file is kept in a private backup folder"
+status = "not-a-bug"
+reason = "The brief requires the old file be moved to ~/.backups rather than deleted, so Scott decides when it goes, as a2661 did. That folder is 0700 on Dolza's LUKS-encrypted root, so the backup is encrypted at rest; the file is 0400 and nothing reads it."

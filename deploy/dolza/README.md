@@ -111,9 +111,11 @@ The notes below explain all of them.
   `/home/smccarty/Projects` at the host path (a2612). Every seat can write it,
   so nothing the host runs may execute from it: the `host_tools` role installs
   copies under `~/.local` and its audit fails while anything resolves there.
-- `60-sdlc.conf` (josui only): mounts the host's `~/.config/sdlc/openbao-mint`
-  at `/run/secrets/sdlc-openbao-mint`, so Prime runs `sdlc release` itself
-  (Scott, 2026-12-25). Prime's own `~/.config/sdlc/hosts.toml` lives in its
+- `60-sdlc.conf` (josui only): mounts the sdlc mint key from OpenBao
+  `kv dolza/sdlc/openbao-mint`, delivered by `srv-secrets@sdlc` (a2730), at
+  `/run/secrets/sdlc-openbao-mint`, so Prime runs `sdlc release` itself
+  (Scott, 2026-12-25). Nothing reads a plaintext copy on the host; the old
+  file waits in `~/.backups` until Scott deletes it. Prime's own `~/.config/sdlc/hosts.toml` lives in its
   home and is the host's copy with `openbao = "/run/secrets/sdlc-openbao-mint"`. A clone whose origin
   is the gateway's git proxy URL stops `sdlc` at identify; set origin to
   `https://github.com/<owner>/<repo>` and the gateway's `insteadOf` still
