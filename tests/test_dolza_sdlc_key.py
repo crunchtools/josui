@@ -16,9 +16,11 @@ class DolzaSdlcKeyTest(unittest.TestCase):
         # Plain ro, no ,z: josui.container runs with SecurityLabelDisable=true.
         self.assertEqual(mounts, ["%t/srv-secrets/sdlc/openbao-mint:/run/secrets/sdlc-openbao-mint:ro"])
 
-    def test_requires_and_orders_after_delivery(self) -> None:
+    def test_wants_and_orders_after_delivery(self) -> None:
         text = DROPIN.read_text()
-        self.assertRegex(text, rf"(?m)^Requires={re.escape(UNIT)}$")
+        # Requires= would restart Prime whenever the key is re-delivered.
+        self.assertNotRegex(text, r"(?m)^Requires=")
+        self.assertRegex(text, rf"(?m)^Wants={re.escape(UNIT)}$")
         self.assertRegex(text, rf"(?m)^After={re.escape(UNIT)}$")
 
     def test_prime_runs_unlabelled(self) -> None:
